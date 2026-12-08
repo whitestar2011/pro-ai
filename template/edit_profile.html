@@ -1,0 +1,1 @@
+{% extends "layout.html" %}{% block content %}<a href="/chats">←</a><h2>Edit Profile</h2>{% if error %}<p class="err">{{error}}</p>{% endif %}<p>Current: <b>{{fullname}}</b> ({{user}})</p><form method="POST"><input name="fullname" placeholder="New Full Name" value="{{fullname}}"><button style="width:100%">Save Profile</button></form>{% endblock %}
