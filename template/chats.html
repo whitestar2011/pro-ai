@@ -1,0 +1,76 @@
+{% extends "layout.html" %}{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;background:#202c33;padding:10px;border-radius:10px">
+  <div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="location.href='/profile'">
+    <img src="/static/logo.png" style="width:36px;height:36px;border-radius:50%;object-fit:cover">
+    <div><b>{{fullname}}</b><br><small style="color:#00a884" id="incognitoStatus">{% if incognito %}Incognito • Not Saving{% else %}Online • Incognito OFF{% endif %}</small></div>
+  </div>
+  <div style="position:relative">
+    <button id="kebabBtn" style="background:none;font-size:26px;line-height:1">⋮</button>
+    <div id="kebabMenu" style="display:none;position:absolute;right:0;top:35px;background:#233138;border-radius:10px;padding:8px;width:190px;z-index:20;box-shadow:0 4px 12px rgba(0,0,0,.4)">
+      <a href="/dashboard" style="display:block;padding:8px">📊 Dashboard</a>
+      <a href="/features" style="display:block;padding:8px">✨ Features</a>
+      <a href="/games" style="display:block;padding:8px">🎮 Games</a>
+      <a href="/security" style="display:block;padding:8px">🔒 Security</a>
+      <a href="/lock" style="display:block;padding:8px">🔐 Lock</a>
+      <a href="/profile" style="display:block;padding:8px">👤 View User / Profile</a>
+      <a href="/edit_profile" style="display:block;padding:8px">✏️ Edit Profile</a>
+      <a href="/set_password" style="display:block;padding:8px">🔑 Change Password</a>
+      <a href="/admin" style="display:block;padding:8px">👑 Admin</a>
+      <a href="/logout" style="display:block;padding:8px;color:#f15c6d">Logout</a>
+    </div>
+  </div>
+</div>
+<div style="display:flex;gap:6px;margin:10px 0">
+  <button onclick="toggleIncognito()" id="incognitoBtn" style="background:#54656f">{% if incognito %}👻 Incognito: ON{% else %}👻 Incognito: OFF{% endif %}</button>
+  <button onclick="newSession()" style="background:#54656f">+ New Chat</button>
+  <button onclick="clearChat()" style="background:#54656f">Clear</button>
+</div>
+<div id="chatBox" style="height:340px;overflow-y:auto;background:#0b141a;padding:10px;border-radius:10px">
+{% for m in history %}
+  <div class="msg {% if m.type=='user' %}me{% endif %}" data-index="{{loop.index0}}">
+    {% if m.reply_to %}<div style="background:rgba(0,0,0,.25);padding:6px;border-radius:6px;border-left:3px solid #53bdeb;font-size:12px;margin-bottom:4px">Replying to: {{m.reply_to}}</div>{% endif %}
+    <b>{{m.text}}</b><br><small>{{m.time}}</small>
+    <div style="display:flex;gap:10px;margin-top:4px;font-size:14px">
+      <span onclick="replyTo('{{m.text}}')" style="cursor:pointer" title="Reply">↩️</span>
+      <span onclick="copyMsg('{{m.text}}')" style="cursor:pointer" title="Copy">📋</span>
+      <span onclick="forwardMsg('{{m.text}}')" style="cursor:pointer" title="Forward">➡️</span>
+      <span onclick="editMsg({{loop.index0}}, '{{m.text}}')" style="cursor:pointer" title="Edit">✏️</span>
+      <span onclick="deleteMsg({{loop.index0}})" style="cursor:pointer" title="Delete">🗑️</span>
+    </div>
+  </div>
+{% endfor %}
+</div>
+<div id="replyPreview" style="display:none;background:#202c33;padding:8px;border-radius:8px;margin-top:8px;border-left:3px solid #53bdeb;justify-content:space-between;align-items:center">
+  <span id="replyText" style="font-size:13px"></span>
+  <button onclick="cancelReply()" style="background:#f15c6d;padding:4px 8px">✕ Cancel</button>
+</div>
+<div style="display:flex;gap:6px;margin-top:8px;align-items:center">
+  <button onclick="document.getElementById('emojiPicker').style.display='block'" style="background:none;font-size:22px" title="Emoji"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e9edef" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 10h.01M16 10h.01M8 15a4 4 0 0 0 8 0"/></svg></button>
+  <button onclick="document.getElementById('fileInput').click()" style="background:none;font-size:22px" title="Upload"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e9edef" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg></button>
+  <input id="msgInput" placeholder="Type a message..." style="flex:1">
+  <button onclick="sendMsg()" style="background:#00a884;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center" title="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+</div>
+<div id="emojiPicker" style="display:none;background:#202c33;padding:10px;border-radius:10px;margin-top:8px;font-size:22px"><span onclick="addEmoji('😀')">😀</span> <span onclick="addEmoji('❤️')">❤️</span> <span onclick="addEmoji('🔥')">🔥</span> <span onclick="addEmoji('😂')">😂</span> <span onclick="addEmoji('👍')">👍</span> <button onclick="document.getElementById('emojiPicker').style.display='none'">Close</button></div>
+<input type="file" id="fileInput" style="display:none">
+<script>
+let replyToText = "";
+document.getElementById('kebabBtn').onclick = () => { let m=document.getElementById('kebabMenu'); m.style.display = m.style.display=='none'?'block':'none'; }
+function toggleIncognito(){ fetch('/api/toggle_incognito',{method:'POST'}).then(r=>r.json()).then(d=>{ document.getElementById('incognitoBtn').innerText = d.incognito ? '👻 Incognito: ON' : '👻 Incognito: OFF'; document.getElementById('incognitoStatus').innerText = d.incognito ? 'Incognito • Not Saving' : 'Online • Incognito OFF'; alert(d.incognito ? 'Incognito ON - Nothing will be saved' : 'Incognito OFF - Chats will save'); }); }
+function replyTo(t){ replyToText=t; document.getElementById('replyPreview').style.display='flex'; document.getElementById('replyText').innerText='Replying to: '+t; document.getElementById('msgInput').focus(); }
+function cancelReply(){ replyToText=""; document.getElementById('replyPreview').style.display='none'; }
+function addEmoji(e){ document.getElementById('msgInput').value += e; }
+function copyMsg(t){ navigator.clipboard.writeText(t); alert('Copied'); }
+function forwardMsg(t){ if(confirm('Forward this message?')) sendMsgWithText('Forwarded: '+t); }
+async function sendMsg(){ let v=document.getElementById('msgInput').value; if(!v) return; await sendMsgWithText(v); }
+async function sendMsgWithText(v){ await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:v, reply_to: replyToText||null})}); document.getElementById('msgInput').value=''; cancelReply(); location.reload(); }
+async function editMsg(i, old){ let n=prompt('Edit message:', old); if(n) await fetch('/api/edit_message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i, text:n})}); location.reload(); }
+async function deleteMsg(i){ if(confirm('Delete this message?')){ await fetch('/api/delete_message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})}); location.reload(); } }
+async function newSession(){ await fetch('/api/new_session',{method:'POST'}); location.reload(); }
+async function clearChat(){ await fetch('/api/clear_chat',{method:'POST'}); location.reload(); }
+let startX=0, startEl=null;
+document.querySelectorAll('.msg').forEach(el=>{
+  el.addEventListener('touchstart', e=>{ startX=e.touches[0].clientX; startEl=el; });
+  el.addEventListener('touchend', e=>{ let dx=e.changedTouches[0].clientX - startX; if(dx>80){ let txt=startEl.querySelector('b').innerText; replyTo(txt); } });
+});
+</script>
+{% endblock %}
