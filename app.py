@@ -4,12 +4,12 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from datetime import timedelta, datetime, date
 from email.mime.text import MIMEText
-app = Flask(__name__)
+app = Flask(__name__, template_folder='template')
 app.secret_key = os.environ.get("SECRET_KEY", "pro-ai-v5-5-final")
 app.permanent_session_lifetime = timedelta(minutes=30)
 UPLOAD_FOLDER = os.path.join("static", "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(os.path.join("templates","games"), exist_ok=True)
+os.makedirs(os.path.join("template","games"), exist_ok=True)
 os.makedirs("data", exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 EMAIL_USER = os.environ.get("EMAIL_USER", "")
