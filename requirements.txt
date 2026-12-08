@@ -1,9 +1,0 @@
-Flask==3.0.3
-bcrypt==4.2.1
-gunicorn==21.2.0
-requests==2.31.0
-werkzeug==3.0.3
-python-dotenv==1.0.1
-google-generativeai
-Flask-Mail==0.10.0
-gTTS==2.5.1
