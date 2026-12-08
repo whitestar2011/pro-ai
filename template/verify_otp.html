@@ -1,0 +1,1 @@
+{% extends "layout.html" %}{% block content %}<h2>Verify Code</h2>{% if error %}<p class="err">{{error}}</p>{% endif %}<p style="font-size:13px;color:#8696a0">Enter the 6-digit code sent to your email. Expires in 10 min.</p><form method="POST"><input name="code" placeholder="123456" required><button style="width:100%">Verify</button></form>{% endblock %}
