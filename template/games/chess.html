@@ -1,8 +1,21 @@
-{% extends "layout.html" %}{% block content %}<div class="game-wrap"><a href="/games">← Games</a><h2>♟️ Chess</h2><p id="msg">White to move. Tap a piece, yellow dots show where it can go.</p><div id="board" style="display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-width:400px;margin:0 auto"></div><br><button onclick="start()">Restart Chess</button></div>
+{% extends "layout.html" %}{% block content %}
+<div style="background:#1a1a1a;min-height:100vh;margin:-10px;padding:10px;text-align:center">
+<a href="/games" style="color:#ccc">← Games</a>
+<h2 style="color:white;margin:5px">♟️ Chess - You vs AI</h2>
+<p style="color:#4ade80;margin:2px">⚪ YOU = White (bottom) &nbsp; | &nbsp; ⚫ AI = Black (top)</p>
+<p id="msg" style="color:#ddd">Your turn! Tap a white piece.</p>
+<div id="board" style="display:grid;grid-template-columns:repeat(8,1fr);gap:0;max-width:420px;margin:0 auto;border:8px solid #5d3a1a;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,0.8);overflow:hidden"></div>
+<div style="display:flex;gap:10px;justify-content:center;margin-top:15px">
+<button onclick="start()" style="background:#444">↻ New Game vs AI</button>
+<button onclick="undo()" style="background:#444">↩ Undo</button>
+</div>
+<p style="color:#888;font-size:12px">You play White. AI plays Black automatically.</p>
+</div>
 <script>
-let b,turn='w',sel=null,moves=[];
+let b,turn='w',sel=null,moves=[],history=[],aiThinking=false;
 const P={p:'♟',r:'♜',n:'♞',b:'♝',q:'♛',k:'♚',P:'♙',R:'♖',N:'♘',B:'♗',Q:'♕',K:'♔'};
-function start(){b=[['r','n','b','q','k','b','n','r'],['p','p','p','p','p','p','p','p'],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['P','P','P','P','P','P','P','P'],['R','N','B','Q','K','B','N','R']];turn='w';sel=null;moves=[];draw()}
+function start(){b=[['r','n','b','q','k','b','n','r'],['p','p','p','p','p','p','p','p'],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['P','P','P','P','P','P','P','P'],['R','N','B','Q','K','B','N','R']];turn='w';sel=null;moves=[];history=[];aiThinking=false;draw()}
+function undo(){if(history.length<2)return;history.pop();let h=history.pop();b=h.b;turn='w';sel=null;moves=[];draw()}
 function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
 function isWhite(p){return p&&p===p.toUpperCase()}
 function getMoves(r,c){let p=b[r][c],m=[],w=isWhite(p),t=p.toLowerCase(),dir=w?-1:1;
@@ -12,9 +25,40 @@ if(t=='b'||t=='q'){for(let [dr,dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]){for(let i=1
 if(t=='n'){for(let [dr,dc] of [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]]){let nr=r+dr,nc=c+dc;if(inside(nr,nc)&&(!b[nr][nc]||isWhite(b[nr][nc])!==w))m.push([nr,nc])}}
 if(t=='k'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){let nr=r+dr,nc=c+dc;if(inside(nr,nc)&&(!b[nr][nc]||isWhite(b[nr][nc])!==w))m.push([nr,nc])}}
 return m}
-function draw(){let el=document.getElementById('board');el.innerHTML='';document.getElementById('msg').innerText=(turn=='w'?'White':'Black')+' to move. '+(sel?'Yellow = where you can go':'Tap a piece');
-for(let r=0;r<8;r++)for(let c=0;c<8;c++){let d=document.createElement('div');d.style.cssText='aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:30px;background:'+((r+c)%2?'#eeeed2':'#769656')+';cursor:pointer;border:'+(sel&&sel[0]==r&&sel[1]==c?'3px solid red':'none');d.innerText=b[r][c]?P[b[r][c]]:'';
-let isMove=moves.some(x=>x[0]==r&&x[1]==c);if(isMove){d.style.boxShadow='inset 0 0 0 4px gold';d.innerHTML='<span style="width:16px;height:16px;background:gold;border-radius:50%;display:block"></span>'+(b[r][c]?P[b[r][c]]:'')}
-d.onclick=()=>{if(sel&&isMove){b[r][c]=b[sel[0]][sel[1]];b[sel[0]][sel[1]]='';turn=turn=='w'?'b':'w';sel=null;moves=[];draw();return}if(b[r][c]&&isWhite(b[r][c])==(turn=='w')){sel=[r,c];moves=getMoves(r,c);draw()}else{sel=null;moves=[];draw()}};el.appendChild(d)}}
+// AI - picks capture if possible, else random
+function aiMove(){
+  aiThinking=true;document.getElementById('msg').innerText='🤖 AI (Black) is thinking...';
+  setTimeout(()=>{
+    let all=[];
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){if(b[r][c]&&!isWhite(b[r][c])){let ms=getMoves(r,c);ms.forEach(m=>all.push({from:[r,c],to:m,capture:!!b[m[0]][m[1]]}))}}
+    if(all.length==0){document.getElementById('msg').innerText='🏆 You win! AI has no moves!';aiThinking=false;return}
+    // Prefer capture
+    let captures=all.filter(x=>x.capture);
+    let pick=captures.length>0?captures[Math.floor(Math.random()*captures.length)]:all[Math.floor(Math.random()*all.length)];
+    history.push({b:JSON.parse(JSON.stringify(b)),turn:'w'});
+    b[pick.to[0]][pick.to[1]]=b[pick.from[0]][pick.from[1]];b[pick.from[0]][pick.from[1]]='';
+    turn='w';aiThinking=false;draw();
+  },700);
+}
+function draw(){
+let el=document.getElementById('board');el.innerHTML='';
+if(!aiThinking)document.getElementById('msg').innerText=(turn=='w'?'Your turn! Tap a white piece.': 'AI thinking...');
+for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+let d=document.createElement('div');let light=(r+c)%2==0;let bg=light?'#ecdcc0':'#7a4a28';let isSel=sel&&sel[0]==r&&sel[1]==c;let isMove=moves.some(x=>x[0]==r&&x[1]==c);
+d.style.cssText=`aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative;background:${bg};cursor:pointer;${isSel?'box-shadow:inset 0 0 0 3px #22c55e;':''}`;
+if(isMove && !b[r][c]){d.innerHTML='<div style="width:18px;height:18px;background:#22c55e;border-radius:50%;opacity:0.85"></div>';}
+else if(isMove && b[r][c]){d.style.boxShadow='inset 0 0 0 4px #22c55e';}
+if(b[r][c]){let isW=isWhite(b[r][c]);let span=document.createElement('span');span.innerText=P[b[r][c]];span.style.cssText=`font-size:38px;line-height:1;text-shadow:0 3px 3px rgba(0,0,0,0.6);color:${isW?'#f8f8f8':'#1a1a1a'};filter:drop-shadow(0 3px 2px rgba(0,0,0,0.5))`;d.appendChild(span);}
+if(c==0){let lab=document.createElement('span');lab.innerText=8-r;lab.style.cssText='position:absolute;top:2px;left:3px;font-size:10px;color:'+(light?'#7a4a28':'#ecdcc0');d.appendChild(lab)}
+if(r==7){let lab=document.createElement('span');lab.innerText='abcdefgh'[c];lab.style.cssText='position:absolute;bottom:2px;right:3px;font-size:10px;color:'+(light?'#7a4a28':'#ecdcc0');d.appendChild(lab)}
+d.onclick=()=>{
+  if(aiThinking)return; // can't move while AI thinks
+  if(sel&&isMove){history.push({b:JSON.parse(JSON.stringify(b)),turn:turn});b[r][c]=b[sel[0]][sel[1]];b[sel[0]][sel[1]]='';turn='b';sel=null;moves=[];draw();aiMove();return}
+  if(b[r][c]&&isWhite(b[r][c])){sel=[r,c];moves=getMoves(r,c);draw()}
+  else{sel=null;moves=[];draw()}
+};
+el.appendChild(d)}
+}
 start()
-</script>{% endblock %}
+</script>
+{% endblock %}
