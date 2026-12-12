@@ -1,1 +1,14 @@
-{% extends "layout.html" %}{% block content %}<div style="display:flex;align-items:center;gap:10px"><a href="/chats" style="font-size:24px">←</a><h2>✨ Features</h2></div><div style="background:#202c33;padding:15px;border-radius:12px"><h4>🔗 Link Scanner</h4><p style="font-size:12px;color:#8696a0">VirusTotal: {% if vt_set %}Connected ✅{% else %}Not Set - Add in Render{% endif %}</p><input id="scanUrl" placeholder="Paste link https://..." style="width:100%"><button onclick="scanLink()" style="width:100%;margin-top:8px">Scan Link</button><p id="scanResult" style="font-size:13px"></p></div><div style="background:#202c33;padding:15px;border-radius:12px;margin-top:10px"><h4>🎮 Games</h4><button onclick="location.href='/games'" style="width:100%">Play Games</button></div><script>async function scanLink(){let u=document.getElementById('scanUrl').value;let r=await fetch('/api/scan_link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});let d=await r.json();document.getElementById('scanResult').innerText=JSON.stringify(d);}</script>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="text-align:center"><h2>✨ Pro AI Features</h2><p style="color:#aaa">Everything inside your app</p>
+<div style="display:flex;flex-direction:column;gap:12px;text-align:left">
+<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">🤖</div><b>AI Chat with Gemini</b><br><span style="color:#aaa">Ask anything, get smart Naija answers</span></div>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">🎮</div><b>15 Real Games</b><br><span style="color:#aaa">Chess vs AI, Ludo King, Snake, RPS, Whot, Flappy, 2048 + more</span></div>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">📊</div><b>Statistics + High Scores</b><br><span style="color:#aaa">Games played, total score, food eaten, play time saved on your phone</span></div>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">🔒</div><b>Login + Security</b><br><span style="color:#aaa">OTP, forgot password, lock, admin panel</span></div>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">😊</div><b>Emojis + Chat</b><br><span style="color:#aaa">Full emoji picker in chat, stable typing bar like WhatsApp</span></div>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">👤</div><b>Profile + Settings</b><br><span style="color:#aaa">Edit profile, dark mode, notifications, clear data</span></div>
+</div><br>
+<a href="/games" style="display:block;background:#22c55e;padding:16px;border-radius:12px;font-weight:bold">🎮 Start Playing →</a>
+<a href="/chat" style="display:block;background:#1e9eff;padding:16px;border-radius:12px;margin-top:10px;font-weight:bold">💬 Try AI Chat →</a>
+</div>
+{% endblock %}
