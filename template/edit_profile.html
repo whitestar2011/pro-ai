@@ -1,1 +1,12 @@
-{% extends "layout.html" %}{% block content %}<a href="/chats">←</a><h2>Edit Profile</h2>{% if error %}<p class="err">{{error}}</p>{% endif %}<p>Current: <b>{{fullname}}</b> ({{user}})</p><form method="POST"><input name="fullname" placeholder="New Full Name" value="{{fullname}}"><button style="width:100%">Save Profile</button></form>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="max-width:400px;margin:20px auto;text-align:center">
+<h2>✏️ Edit Profile</h2>
+<form method="POST" action="/edit_profile" style="display:flex;flex-direction:column;gap:12px;text-align:left">
+<label>Full Name</label><input name="name" value="{{ user or 'Victor' }}" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<label>Email</label><input name="email" type="email" value="victor@proai.com" style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<label>Bio</label><input name="bio" placeholder="I love games + AI" style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<button type="submit" style="width:100%;padding:16px;font-size:18px">Save Changes ➤</button>
+</form>
+<p><a href="/profile">← Back to Profile</a></p>
+</div>
+{% endblock %}
