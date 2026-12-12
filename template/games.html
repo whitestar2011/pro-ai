@@ -1,1 +1,12 @@
-{% extends "layout.html" %}{% block content %}<div style="display:flex;align-items:center;gap:10px"><a href="/chats" style="font-size:24px">←</a><h2>🎮 Games - 14 Games</h2></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button onclick="location.href='/games/snake'">🐍 Snake</button><button onclick="location.href='/games/tictactoe'">❌ Tic Tac Toe</button><button onclick="location.href='/games/memory'">🧠 Memory</button><button onclick="location.href='/games/flappy'">🐦 Flappy</button><button onclick="location.href='/games/2048'">🔢 2048</button><button onclick="location.href='/games/minesweeper'">💣 Minesweeper</button><button onclick="location.href='/games/breakout'">🧱 Breakout</button><button onclick="location.href='/games/simon'">🎵 Simon</button><button onclick="location.href='/games/whack'">🔨 Whack-a-Mole</button><button onclick="location.href='/games/rps'">✂️ Rock Paper Scissors</button><button onclick="location.href='/games/hangman'">🔤 Hangman</button><button onclick="location.href='/games/puzzle'">🧩 Puzzle Slider</button><button onclick="location.href='/games/chess'">♟️ Chess</button><button onclick="location.href='/games/ludo'">🎲 Ludo</button></div>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<h2 style="text-align:center">🎮 15 Games</h2>
+<a href="/stats" style="display:block;background:#2a1a5a;padding:15px;border-radius:15px;text-align:center;margin-bottom:15px;font-size:18px;color:white">📊 VIEW ALL STATISTICS</a>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+{% for g in games %}
+<a href="/games/{{g.id}}" style="background:#1a1a1a;padding:18px;border-radius:15px;text-align:center;color:white">
+<div style="font-size:40px">{{g.emoji}}</div>
+<b>{{g.name}}</b><br><small style="color:#aaa">{{g.desc}}</small>
+</a>
+{% endfor %}
+</div>
+{% endblock %}
