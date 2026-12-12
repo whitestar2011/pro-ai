@@ -1,158 +1,23 @@
 {% extends "layout.html" %}{% block content %}
-<div style="background:#0b1e5b;min-height:100vh;margin:-10px;padding:12px;text-align:center;color:white">
-<a href="/games" style="color:#ccc">← Games</a>
-
-<!-- MENU SCREEN LIKE YOUR PHOTO 1 -->
-<div id="menu">
-<h1 style="font-size:32px;margin:15px 0 2px">PLAY OFFLINE LUDO</h1>
-<p style="color:#ffcc00">Play vs Computer or Friends & Family</p>
-<br>
-<div style="display:flex;gap:12px;justify-content:center">
-<div onclick="setMode('computer')" style="background:#1e9eff;padding:15px;border-radius:15px;width:140px;cursor:pointer">
-<div style="font-size:60px">🤖</div>
-<button style="background:#22c55e;width:100%;margin-top:8px">Computer</button>
-</div>
-<div onclick="setMode('local')" style="background:#1e9eff;padding:15px;border-radius:15px;width:140px;cursor:pointer">
-<div style="font-size:60px">👫</div>
-<button style="background:#ff9500;width:100%;margin-top:8px">Local</button>
-</div>
-</div>
-<br>
-<div id="localOpts" style="display:none;background:#111;padding:15px;border-radius:15px;max-width:320px;margin:0 auto">
-<p>Local Mode - How many players on this phone?</p>
-<div style="display:flex;gap:8px;justify-content:center">
-<button onclick="startGame('local',2)">2 Players<br>🔴🔵</button>
-<button onclick="startGame('local',3)">3 Players<br>🔴🔵🟢</button>
-<button onclick="startGame('local',4)">4 Players<br>🔴🔵🟢🟡</button>
-</div>
-</div>
-<div id="compOpts" style="display:none;background:#111;padding:15px;border-radius:15px;max-width:320px;margin:0 auto">
-<p>Computer Mode - You vs Computer</p>
-<button onclick="startGame('computer',2)" style="width:100%">▶ Start: You 🔴 vs Computer 🔵</button>
-<p style="font-size:12px;color:#aaa">You are Red. Computer is Blue. First to finish all 4 wins!</p>
-</div>
-</div>
-
-<!-- GAME SCREEN LIKE YOUR PHOTO 2 -->
-<div id="game" style="display:none">
-<h2>🎲 Ludo King Style</h2>
-<p id="info" style="background:#111;padding:8px;border-radius:10px">Red's turn</p>
-<div id="dice" style="font-size:65px">🎲</div>
-<button id="rollBtn" onclick="roll()" style="font-size:20px">🎲 ROLL DICE</button>
-<!-- BOARD 15x15 like your photo -->
-<div id="board" style="display:grid;grid-template-columns:repeat(15,1fr);gap:1px;max-width:420px;margin:12px auto;background:#fff;padding:4px;border-radius:8px;border:5px solid #5d3a1a"></div>
-<div id="tokens" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>
-<p style="font-size:12px;color:#ccc">Need 6 to leave base 🏠 • Land on opponent to CAPTURE 💥 • 6 = roll again</p>
-<button onclick="location.reload()" style="background:#444">← Back to Menu</button>
-</div>
-</div>
-
+<div style="background:#0b1e5b;min-height:100vh;margin:-10px;padding:12px;text-align:center;color:white"><a href="/games" style="color:#ccc">← Games</a>
+<div id="menu"><h1 style="font-size:32px">PLAY OFFLINE LUDO</h1><p style="color:#ffcc00">Play vs Computer or Friends & Family</p><br><div style="display:flex;gap:12px;justify-content:center"><div onclick="setMode('computer')" style="background:#1e9eff;padding:15px;border-radius:15px;width:140px;cursor:pointer"><div style="font-size:60px">🤖</div><button style="background:#22c55e;width:100%">Computer</button></div><div onclick="setMode('local')" style="background:#1e9eff;padding:15px;border-radius:15px;width:140px;cursor:pointer"><div style="font-size:60px">👫</div><button style="background:#ff9500;width:100%">Local</button></div></div><br><div id="localOpts" style="display:none;background:#111;padding:15px;border-radius:15px;max-width:320px;margin:0 auto"><p>Local - How many players?</p><div style="display:flex;gap:8px;justify-content:center"><button onclick="startGame('local',2)">2 Players</button><button onclick="startGame('local',3)">3 Players</button><button onclick="startGame('local',4)">4 Players</button></div></div><div id="compOpts" style="display:none;background:#111;padding:15px;border-radius:15px;max-width:320px;margin:0 auto"><p>Computer Mode - You vs Computer</p><button onclick="startGame('computer',2)" style="width:100%">▶ Start: You 🔴 vs Computer 🔵</button></div></div>
+<div id="game" style="display:none"><h2>🎲 Ludo King Style</h2><p id="info" style="background:#111;padding:8px;border-radius:10px">Red's turn</p><div id="dice" style="font-size:65px">🎲</div><button onclick="roll()" style="font-size:20px">🎲 ROLL DICE</button><div id="board" style="display:grid;grid-template-columns:repeat(15,1fr);gap:1px;max-width:420px;margin:12px auto;background:#fff;padding:4px;border-radius:8px;border:5px solid #5d3a1a"></div><div id="tokens" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div><p style="font-size:12px;color:#ccc">Need 6 to leave base 🏠 • Land on opponent to CAPTURE 💥</p><button onclick="location.reload()" style="background:#444">← Back to Menu</button></div></div>
+<div id="endScreen" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.92);z-index:9999;text-align:center;padding:20px;overflow-y:auto"><div style="font-size:70px">👑</div><div style="font-size:28px">🎉 🎊 ✨ 🎉 🎊 ✨</div><h1 id="endTitle" style="color:#facc15;font-size:36px">NEW HIGH SCORE!</h1><p style="color:#aaa">FINAL SCORE</p><div id="endScore" style="font-size:80px;color:#22d3ee;font-weight:bold">0</div><div id="endStats" style="background:#111;padding:15px;border-radius:15px;max-width:340px;margin:15px auto;text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:16px"></div><button onclick="playAgain()" style="background:linear-gradient(90deg,#22d3ee,#22c55e);width:100%;max-width:340px;padding:16px;font-size:20px;font-weight:bold;border-radius:15px">↻ PLAY AGAIN</button><br><br><a href="/games" style="color:#60a5fa;font-size:18px">🏠 MAIN MENU</a></div>
 <script>
+function showEndScreen(title, score, stats){let hsKey='hs_'+location.pathname;let old=parseInt(localStorage.getItem(hsKey)||'0');let isNew=score>old;if(isNew)localStorage.setItem(hsKey,score);document.getElementById('endTitle').innerText=isNew?'👑 NEW HIGH SCORE!':'🏁 GAME OVER';document.getElementById('endScore').innerText=score;document.getElementById('endStats').innerHTML=stats.map(s=>`<div><span>${s[0]}</span> <span style="color:#888;font-size:12px">${s[1]}</span><br><b style="color:#38bdf8">${s[2]}</b></div>`).join('')+`<div><span>🏆</span> <span style="color:#888;font-size:12px">HIGH SCORE</span><br><b style="color:#38bdf8">${Math.max(old,score)}</b></div>`;document.getElementById('endScreen').style.display='block';}
+function playAgain(){document.getElementById('endScreen').style.display='none';location.reload();}
 let mode='local', players=[], turnIdx=0, dice=0, canMove=[], pos={}, aiThinking=false;
-const COLORS=[
- {id:'G',name:'Green',emoji:'🟢',color:'#22c55e',offset:0},
- {id:'R',name:'Red',emoji:'🔴',color:'#ef4444',offset:13},
- {id:'Y',name:'Yellow',emoji:'🟡',color:'#facc15',offset:26},
- {id:'B',name:'Blue',emoji:'🔵',color:'#3b82f6',offset:39},
-];
-// Main track 52 cells clockwise
+const COLORS=[{id:'G',name:'Green',emoji:'🟢',color:'#22c55e',offset:0},{id:'R',name:'Red',emoji:'🔴',color:'#ef4444',offset:13},{id:'Y',name:'Yellow',emoji:'🟡',color:'#facc15',offset:26},{id:'B',name:'Blue',emoji:'🔵',color:'#3b82f6',offset:39}];
 const PATH=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
-const HOME={
- G:[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
- R:[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
- Y:[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],
- B:[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
-};
+const HOME={G:[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],R:[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],Y:[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]],B:[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]};
 function setMode(m){mode=m;document.getElementById('localOpts').style.display=m=='local'?'block':'none';document.getElementById('compOpts').style.display=m=='computer'?'block':'none';}
-function startGame(m,count){
-  mode=m;
-  if(m=='computer') players=[COLORS[1],COLORS[3]]; // Red You vs Blue Computer
-  else if(count==2) players=[COLORS[1],COLORS[3]];
-  else if(count==3) players=[COLORS[1],COLORS[3],COLORS[0]];
-  else players=[COLORS[1],COLORS[3],COLORS[0],COLORS[2]];
-  players.forEach(p=>pos[p.id]=[-1,-1,-1,-1]);
-  turnIdx=0;dice=0;canMove=[];
-  document.getElementById('menu').style.display='none';
-  document.getElementById('game').style.display='block';
-  updateInfo(players[0].name+"'s turn. Tap ROLL!");
-  drawBoard();
-}
+function startGame(m,count){mode=m;if(m=='computer')players=[COLORS[1],COLORS[3]];else if(count==2)players=[COLORS[1],COLORS[3]];else if(count==3)players=[COLORS[1],COLORS[3],COLORS[0]];else players=[COLORS[1],COLORS[3],COLORS[0],COLORS[2]];players.forEach(p=>pos[p.id]=[-1,-1,-1,-1]);turnIdx=0;dice=0;canMove=[];document.getElementById('menu').style.display='none';document.getElementById('game').style.display='block';updateInfo(players[0].name+"'s turn. Tap ROLL!");drawBoard();}
 function cur(){return players[turnIdx]}
 function updateInfo(t){document.getElementById('info').innerText=t}
-function roll(){
-  if(aiThinking) return;
-  let p=cur(); dice=Math.floor(Math.random()*6)+1;
-  document.getElementById('dice').innerText=['','⚀','⚁','⚂','⚃','⚄','⚅'][dice];
-  canMove=[];
-  pos[p.id].forEach((v,i)=>{if(v==-1&&dice==6)canMove.push(i);else if(v>=0&&v+dice<=58)canMove.push(i)});
-  if(canMove.length==0){updateInfo(p.name+' rolled '+dice+' - No move!'); setTimeout(nextTurn,1000);}
-  else{
-    updateInfo(p.name+' rolled '+dice+' - Tap a GLOWING '+p.emoji+' token!');
-    if(mode=='computer'&&p.id=='B'){ // Computer auto moves
-      aiThinking=true; setTimeout(()=>{let pick=canMove[Math.floor(Math.random()*canMove.length)]; doMove(pick); aiThinking=false;},1000);
-    }
-  }
-  drawBoard();
-}
-function nextTurn(){ if(dice!=6) turnIdx=(turnIdx+1)%players.length; canMove=[]; updateInfo(cur().name+"'s turn. Tap ROLL!"); drawBoard(); if(mode=='computer'&&cur().id=='B'){setTimeout(()=>{roll()},800);} }
-function doMove(i){
-  let p=cur(); if(!canMove.includes(i))return;
-  let arr=pos[p.id];
-  if(arr[i]==-1) arr[i]=0; else arr[i]+=dice;
-  let myPos=arr[i];
-  // Capture - if same track cell as opponent and not safe
-  if(myPos>=0&&myPos<52){
-    let myCoord=getCoord(p,myPos);
-    players.forEach(op=>{if(op.id==p.id)return; pos[op.id]=pos[op.id].map(v=>{if(v>=0&&v<52){let c=getCoord(op,v); if(c[0]==myCoord[0]&&c[1]==myCoord[1]) return -1;} return v})});
-  }
-  // Win check
-  if(pos[p.id].every(v=>v>=58)){updateInfo('🏆 '+p.name+' WINS THE GAME!'); drawBoard(); setTimeout(()=>{alert('🏆 '+p.name+' WINS!'); location.reload();},500); return;}
-  let rolledSix=dice==6;
-  canMove=[]; drawBoard();
-  if(rolledSix){updateInfo(p.name+' rolled 6! Roll again!'); if(mode=='computer'&&p.id=='B') setTimeout(()=>roll(),800); }
-  else { setTimeout(nextTurn,600); }
-}
-function getCoord(p,v){
-  if(v>=52) return HOME[p.id][v-52];
-  let idx=(p.offset+v)%52; return PATH[idx];
-}
-function drawBoard(){
-  let board=document.getElementById('board'); board.innerHTML='';
-  // Build 15x15 cells with base colors like photo
-  let cellMap={};
-  players.forEach(p=>{pos[p.id].forEach(v=>{if(v>=0){let c=getCoord(p,v); let key=c[0]+'-'+c[1]; cellMap[key]=cellMap[key]||[]; cellMap[key].push(p)}})});
-  for(let r=0;r<15;r++)for(let c=0;c<15;c++){
-    let d=document.createElement('div');
-    d.style.cssText='aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:14px;background:#fff;border:0.5px solid #ddd;position:relative';
-    // Bases - 4 corners like photo
-    if(r<6&&c<6) d.style.background='#22c55e';
-    if(r<6&&c>8) d.style.background='#ef4444';
-    if(r>8&&c<6) d.style.background='#facc15';
-    if(r>8&&c>8) d.style.background='#3b82f6';
-    // Base white circles
-    if((r>=1&&r<=4&&c>=1&&c<=4)||(r>=1&&r<=4&&c>=10&&c<=13)||(r>=10&&r<=13&&c>=1&&c<=4)||(r>=10&&r<=13&&c>=10&&c<=13)) d.style.background='white';
-    // Home columns
-    if(c==7&&r>=1&&r<=5) d.style.background='#ef4444';
-    if(r==7&&c>=1&&c<=5) d.style.background='#22c55e';
-    if(c==7&&r>=9&&r<=13) d.style.background='#facc15';
-    if(r==7&&c>=9&&c<=13) d.style.background='#3b82f6';
-    // Center
-    if(r>=6&&r<=8&&c>=6&&c<=8) d.style.background='#a855f7';
-    // Tokens on track
-    let key=r+'-'+c; if(cellMap[key]){ d.innerHTML=cellMap[key].map(p=>`<span style="font-size:16px">${p.emoji}</span>`).join(''); d.style.background='#fef9c3'; }
-    board.appendChild(d);
-  }
-  // Token buttons below board - tap to move
-  let tok=document.getElementById('tokens'); tok.innerHTML='';
-  players.forEach(p=>{
-    let div=document.createElement('div'); div.style.cssText='background:#111;padding:8px;border-radius:10px';
-    div.innerHTML=`<b>${p.emoji} ${p.name}</b><br>`+pos[p.id].map((v,i)=>{
-      let glow=(p.id==cur().id&&canMove.includes(i));
-      let label=v==-1?'🏠':v>=58?'🏁':v;
-      return `<button onclick="doMove(${i})" style="background:${glow?'gold':'#333'};color:${glow?'black':'white'};margin:2px;border-radius:50%;width:42px;height:42px;font-size:14px">${label}</button>`
-    }).join(' ');
-    tok.appendChild(div);
-  });
-}
+function roll(){if(aiThinking)return;let p=cur();dice=Math.floor(Math.random()*6)+1;document.getElementById('dice').innerText=['','⚀','⚁','⚂','⚃','⚄','⚅'][dice];canMove=[];pos[p.id].forEach((v,i)=>{if(v==-1&&dice==6)canMove.push(i);else if(v>=0&&v+dice<=58)canMove.push(i)});if(canMove.length==0){updateInfo(p.name+' rolled '+dice+' - No move!');setTimeout(nextTurn,1000);}else{updateInfo(p.name+' rolled '+dice+' - Tap a GLOWING '+p.emoji+' token!');if(mode=='computer'&&p.id=='B'){aiThinking=true;setTimeout(()=>{let pick=canMove[Math.floor(Math.random()*canMove.length)];doMove(pick);aiThinking=false;},1000);}}drawBoard();}
+function nextTurn(){if(dice!=6)turnIdx=(turnIdx+1)%players.length;canMove=[];updateInfo(cur().name+"'s turn. Tap ROLL!");drawBoard();if(mode=='computer'&&cur().id=='B'){setTimeout(()=>{roll()},800);}}
+function doMove(i){let p=cur();if(!canMove.includes(i))return;let arr=pos[p.id];if(arr[i]==-1)arr[i]=0;else arr[i]+=dice;let myPos=arr[i];if(myPos>=0&&myPos<52){let myCoord=getCoord(p,myPos);players.forEach(op=>{if(op.id==p.id)return;pos[op.id]=pos[op.id].map(v=>{if(v>=0&&v<52){let c=getCoord(op,v);if(c[0]==myCoord[0]&&c[1]==myCoord[1])return -1;}return v})});}if(pos[p.id].every(v=>v>=58)){drawBoard();showEndScreen('Ludo',100,[['🏆','WINNER',p.name],['🎲','PLAYERS',players.length],['🟢','TOKENS HOME','4/4'],['⏱️','MODE',mode],['⚡','DIFFICULTY','Normal']]);return;}let rolledSix=dice==6;canMove=[];drawBoard();if(rolledSix){updateInfo(p.name+' rolled 6! Roll again!');if(mode=='computer'&&p.id=='B')setTimeout(()=>roll(),800);}else{setTimeout(nextTurn,600);}}
+function getCoord(p,v){if(v>=52)return HOME[p.id][v-52];let idx=(p.offset+v)%52;return PATH[idx];}
+function drawBoard(){let board=document.getElementById('board');board.innerHTML='';let cellMap={};players.forEach(p=>{pos[p.id].forEach(v=>{if(v>=0){let c=getCoord(p,v);let key=c[0]+'-'+c[1];cellMap[key]=cellMap[key]||[];cellMap[key].push(p)}})});for(let r=0;r<15;r++)for(let c=0;c<15;c++){let d=document.createElement('div');d.style.cssText='aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:14px;background:#fff;border:0.5px solid #ddd';if(r<6&&c<6)d.style.background='#22c55e';if(r<6&&c>8)d.style.background='#ef4444';if(r>8&&c<6)d.style.background='#facc15';if(r>8&&c>8)d.style.background='#3b82f6';if((r>=1&&r<=4&&c>=1&&c<=4)||(r>=1&&r<=4&&c>=10&&c<=13)||(r>=10&&r<=13&&c>=1&&c<=4)||(r>=10&&r<=13&&c>=10&&c<=13))d.style.background='white';if(c==7&&r>=1&&r<=5)d.style.background='#ef4444';if(r==7&&c>=1&&c<=5)d.style.background='#22c55e';if(c==7&&r>=9&&r<=13)d.style.background='#facc15';if(r==7&&c>=9&&c<=13)d.style.background='#3b82f6';if(r>=6&&r<=8&&c>=6&&c<=8)d.style.background='#a855f7';let key=r+'-'+c;if(cellMap[key]){d.innerHTML=cellMap[key].map(p=>`<span>${p.emoji}</span>`).join('');d.style.background='#fef9c3';}board.appendChild(d);}let tok=document.getElementById('tokens');tok.innerHTML='';players.forEach(p=>{let div=document.createElement('div');div.style.cssText='background:#111;padding:8px;border-radius:10px';div.innerHTML=`<b>${p.emoji} ${p.name}</b><br>`+pos[p.id].map((v,i)=>{let glow=(p.id==cur().id&&canMove.includes(i));let label=v==-1?'🏠':v>=58?'🏁':v;return `<button onclick="doMove(${i})" style="background:${glow?'gold':'#333'};color:${glow?'black':'white'};margin:2px;border-radius:50%;width:42px;height:42px">${label}</button>`}).join(' ');tok.appendChild(div);});}
 </script>
 {% endblock %}
