@@ -1,1 +1,18 @@
-{% extends "layout.html" %}{% block content %}<a href="/chats">← Chats</a><div class="center" style="margin-top:20px"><img src="/static/logo.png" style="width:90px;height:90px;border-radius:50%;object-fit:cover"><h2>{{fullname}}</h2><p style="color:#8696a0">{{user}}</p><p style="font-size:13px">Total Chats: {{total_chats}}</p><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button onclick="location.href='/edit_profile'">✏️ Edit Profile</button><button onclick="location.href='/security'" style="background:#54656f">🔒 Security</button></div><button onclick="location.href='/chats'" style="width:100%;margin-top:12px;background:#54656f">Back to Chats</button></div>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="max-width:420px;margin:20px auto;text-align:center">
+<div style="font-size:80px">👤</div>
+<h2>{{ user or 'Victor' }}</h2><p style="color:#aaa">Pro AI Member</p>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px;text-align:left">
+<p>👤 <b>Name:</b> {{ user or 'Victor' }}</p>
+<p>📧 <b>Email:</b> victor@proai.com</p>
+<p>🎮 <b>Games Played:</b> <span id="gp">0</span></p>
+<p>🏆 <b>High Score:</b> <span id="hs">0</span></p>
+</div><br>
+<a href="/edit_profile" style="display:block;background:#22c55e;padding:14px;border-radius:12px;font-weight:bold">✏️ Edit Profile</a>
+<a href="/settings" style="display:block;background:#333;padding:14px;border-radius:12px;margin-top:10px">⚙️ Settings</a>
+<a href="/security" style="display:block;background:#333;padding:14px;border-radius:12px;margin-top:10px">🔒 Security</a>
+<a href="/stats" style="display:block;background:#a855f7;padding:14px;border-radius:12px;margin-top:10px">📊 My Statistics</a>
+<a href="/logout" style="display:block;background:#ef4444;padding:14px;border-radius:12px;margin-top:10px">🚪 Logout</a>
+</div>
+<script>let s=JSON.parse(localStorage.getItem('proai_stats')||'{"played":0,"high":0}');document.getElementById('gp').innerText=s.played;document.getElementById('hs').innerText=s.high;</script>
+{% endblock %}
