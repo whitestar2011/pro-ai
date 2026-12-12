@@ -1,38 +1,18 @@
-<!DOCTYPE html>
-<html>
-<head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pro AI - Victor's App</title>
-<style>
-body{background:#0f0f0f;color:white;font-family:Arial;margin:0;padding:15px;text-align:center}
-a{color:white;text-decoration:none}
-.card{background:#1a1a1a;padding:20px;border-radius:18px;margin:10px auto;max-width:420px}
-.btn{background:#22c55e;padding:14px;border-radius:12px;display:block;margin:10px 0;font-size:18px;font-weight:bold}
-.btn2{background:#1e9eff;padding:14px;border-radius:12px;display:block;margin:10px 0;font-size:18px;font-weight:bold}
-.btn3{background:#a855f7;padding:14px;border-radius:12px;display:block;margin:10px 0;font-size:18px;font-weight:bold}
-.game{display:flex;gap:12px;align-items:center;background:#222;padding:12px;border-radius:12px;margin:8px 0;text-align:left}
-</style>
-</head>
-<body>
-<h1 style="font-size:36px">🤖 Pro AI</h1>
-<p style="color:#aaa">Hello Victor! Your Naija Assistant + Games Hub</p>
-
-<div class="card">
-<a class="btn" href="/chat">💬 Chat with Pro AI</a>
-<a class="btn2" href="/games">🎮 Play 15 Games</a>
-<a class="btn3" href="/stats">📊 View Statistics</a>
-<a class="btn" href="/dashboard" style="background:#f59e0b">📊 Dashboard</a>
+{% extends "layout.html" %}{% block content %}
+<div style="text-align:center">
+<h1 style="font-size:36px">🤖 Pro AI</h1><p style="color:#aaa">Hello Victor! Your Naija Assistant + Games Hub</p>
+<div style="background:#1a1a1a;padding:20px;border-radius:18px">
+<a href="/chat" style="display:block;background:#22c55e;padding:14px;border-radius:12px;margin:8px 0;font-weight:bold;color:white">💬 Chat with Pro AI</a>
+<a href="/games" style="display:block;background:#1e9eff;padding:14px;border-radius:12px;margin:8px 0;font-weight:bold;color:white">🎮 Play 15 Games</a>
+<a href="/stats" style="display:block;background:#a855f7;padding:14px;border-radius:12px;margin:8px 0;font-weight:bold;color:white">📊 View Statistics</a>
+<a href="/features" style="display:block;background:#f59e0b;padding:14px;border-radius:12px;margin:8px 0;font-weight:bold;color:black">✨ Features</a>
 </div>
-
-<div class="card" style="text-align:left">
+<div style="background:#1a1a1a;padding:15px;border-radius:18px;text-align:left;margin-top:12px">
 <h2>🎮 Popular Games</h2>
 {% for g in games %}
-<a href="/games/{{ g.id }}">
-<div class="game"><span style="font-size:32px">{{ g.emoji }}</span><div><b>{{ g.name }}</b><br><span style="color:#aaa;font-size:13px">{{ g.desc }}</span></div><span style="margin-left:auto">›</span></div>
-</a>
+<a href="/games/{{ g.id }}"><div style="display:flex;gap:12px;align-items:center;background:#222;padding:12px;border-radius:12px;margin:8px 0"><span style="font-size:32px">{{ g.emoji }}</span><div><b style="color:white">{{ g.name }}</b><br><span style="color:#aaa;font-size:13px">{{ g.desc }}</span></div><span style="margin-left:auto;color:#aaa">›</span></div></a>
 {% endfor %}
 </div>
-
 <p style="color:#666;font-size:12px">Made by Victor • Pro AI © 2026</p>
-</body>
-  </html>
+</div>
+{% endblock %}
