@@ -1,64 +1,18 @@
 {% extends "layout.html" %}{% block content %}
-<div style="background:#1a1a1a;min-height:100vh;margin:-10px;padding:10px;text-align:center">
-<a href="/games" style="color:#ccc">← Games</a>
-<h2 style="color:white;margin:5px">♟️ Chess - You vs AI</h2>
-<p style="color:#4ade80;margin:2px">⚪ YOU = White (bottom) &nbsp; | &nbsp; ⚫ AI = Black (top)</p>
-<p id="msg" style="color:#ddd">Your turn! Tap a white piece.</p>
-<div id="board" style="display:grid;grid-template-columns:repeat(8,1fr);gap:0;max-width:420px;margin:0 auto;border:8px solid #5d3a1a;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,0.8);overflow:hidden"></div>
-<div style="display:flex;gap:10px;justify-content:center;margin-top:15px">
-<button onclick="start()" style="background:#444">↻ New Game vs AI</button>
-<button onclick="undo()" style="background:#444">↩ Undo</button>
-</div>
-<p style="color:#888;font-size:12px">You play White. AI plays Black automatically.</p>
-</div>
+<div style="background:#1a1a1a;min-height:100vh;margin:-10px;padding:10px;text-align:center"><a href="/games" style="color:#ccc">← Games</a><h2 style="color:white">♟️ Chess - You vs AI</h2><p style="color:#4ade80">⚪ YOU = White | ⚫ AI = Black</p><p id="msg" style="color:#ddd">Your turn! Tap a white piece.</p><div id="board" style="display:grid;grid-template-columns:repeat(8,1fr);gap:0;max-width:420px;margin:0 auto;border:8px solid #5d3a1a;border-radius:6px;overflow:hidden"></div><div style="display:flex;gap:10px;justify-content:center;margin-top:15px"><button onclick="start()" style="background:#444">↻ New Game vs AI</button><button onclick="undo()" style="background:#444">↩ Undo</button></div></div>
+<div id="endScreen" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.92);z-index:9999;text-align:center;padding:20px;overflow-y:auto"><div style="font-size:70px">👑</div><div id="endConfetti" style="font-size:28px">🎉 🎊 ✨ 🎉 🎊 ✨</div><h1 id="endTitle" style="color:#facc15;font-size:36px">NEW HIGH SCORE!</h1><p style="color:#aaa">FINAL SCORE</p><div id="endScore" style="font-size:80px;color:#22d3ee;font-weight:bold">0</div><div id="endStats" style="background:#111;padding:15px;border-radius:15px;max-width:340px;margin:15px auto;text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:16px"></div><button onclick="playAgain()" style="background:linear-gradient(90deg,#22d3ee,#22c55e);width:100%;max-width:340px;padding:16px;font-size:20px;font-weight:bold;border-radius:15px">↻ PLAY AGAIN</button><br><br><a href="/games" style="color:#60a5fa;font-size:18px">🏠 MAIN MENU</a></div>
 <script>
+function showEndScreen(title, score, stats){let hsKey='hs_'+location.pathname;let old=parseInt(localStorage.getItem(hsKey)||'0');let isNew=score>old;if(isNew)localStorage.setItem(hsKey,score);document.getElementById('endTitle').innerText=isNew?'👑 NEW HIGH SCORE!':'🏁 GAME OVER';document.getElementById('endScore').innerText=score;document.getElementById('endStats').innerHTML=stats.map(s=>`<div><span>${s[0]}</span> <span style="color:#888;font-size:12px">${s[1]}</span><br><b style="color:#38bdf8">${s[2]}</b></div>`).join('')+`<div><span>🏆</span> <span style="color:#888;font-size:12px">HIGH SCORE</span><br><b style="color:#38bdf8">${Math.max(old,score)}</b></div>`;document.getElementById('endScreen').style.display='block';}
+function playAgain(){document.getElementById('endScreen').style.display='none';location.reload();}
 let b,turn='w',sel=null,moves=[],history=[],aiThinking=false;
 const P={p:'♟',r:'♜',n:'♞',b:'♝',q:'♛',k:'♚',P:'♙',R:'♖',N:'♘',B:'♗',Q:'♕',K:'♔'};
 function start(){b=[['r','n','b','q','k','b','n','r'],['p','p','p','p','p','p','p','p'],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['P','P','P','P','P','P','P','P'],['R','N','B','Q','K','B','N','R']];turn='w';sel=null;moves=[];history=[];aiThinking=false;draw()}
 function undo(){if(history.length<2)return;history.pop();let h=history.pop();b=h.b;turn='w';sel=null;moves=[];draw()}
 function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
 function isWhite(p){return p&&p===p.toUpperCase()}
-function getMoves(r,c){let p=b[r][c],m=[],w=isWhite(p),t=p.toLowerCase(),dir=w?-1:1;
-if(t=='p'){if(inside(r+dir,c)&&!b[r+dir][c]){m.push([r+dir,c]);if((w&&r==6||!w&&r==1)&&!b[r+2*dir][c])m.push([r+2*dir,c])}for(let dc of [-1,1]){if(inside(r+dir,c+dc)&&b[r+dir][c+dc]&&isWhite(b[r+dir][c+dc])!==w)m.push([r+dir,c+dc])}}
-if(t=='r'||t=='q'){for(let [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){for(let i=1;i<8;i++){let nr=r+dr*i,nc=c+dc*i;if(!inside(nr,nc))break;if(!b[nr][nc])m.push([nr,nc]);else{if(isWhite(b[nr][nc])!==w)m.push([nr,nc]);break}}}}
-if(t=='b'||t=='q'){for(let [dr,dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]){for(let i=1;i<8;i++){let nr=r+dr*i,nc=c+dc*i;if(!inside(nr,nc))break;if(!b[nr][nc])m.push([nr,nc]);else{if(isWhite(b[nr][nc])!==w)m.push([nr,nc]);break}}}}
-if(t=='n'){for(let [dr,dc] of [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]]){let nr=r+dr,nc=c+dc;if(inside(nr,nc)&&(!b[nr][nc]||isWhite(b[nr][nc])!==w))m.push([nr,nc])}}
-if(t=='k'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){let nr=r+dr,nc=c+dc;if(inside(nr,nc)&&(!b[nr][nc]||isWhite(b[nr][nc])!==w))m.push([nr,nc])}}
-return m}
-// AI - picks capture if possible, else random
-function aiMove(){
-  aiThinking=true;document.getElementById('msg').innerText='🤖 AI (Black) is thinking...';
-  setTimeout(()=>{
-    let all=[];
-    for(let r=0;r<8;r++)for(let c=0;c<8;c++){if(b[r][c]&&!isWhite(b[r][c])){let ms=getMoves(r,c);ms.forEach(m=>all.push({from:[r,c],to:m,capture:!!b[m[0]][m[1]]}))}}
-    if(all.length==0){document.getElementById('msg').innerText='🏆 You win! AI has no moves!';aiThinking=false;return}
-    // Prefer capture
-    let captures=all.filter(x=>x.capture);
-    let pick=captures.length>0?captures[Math.floor(Math.random()*captures.length)]:all[Math.floor(Math.random()*all.length)];
-    history.push({b:JSON.parse(JSON.stringify(b)),turn:'w'});
-    b[pick.to[0]][pick.to[1]]=b[pick.from[0]][pick.from[1]];b[pick.from[0]][pick.from[1]]='';
-    turn='w';aiThinking=false;draw();
-  },700);
-}
-function draw(){
-let el=document.getElementById('board');el.innerHTML='';
-if(!aiThinking)document.getElementById('msg').innerText=(turn=='w'?'Your turn! Tap a white piece.': 'AI thinking...');
-for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-let d=document.createElement('div');let light=(r+c)%2==0;let bg=light?'#ecdcc0':'#7a4a28';let isSel=sel&&sel[0]==r&&sel[1]==c;let isMove=moves.some(x=>x[0]==r&&x[1]==c);
-d.style.cssText=`aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative;background:${bg};cursor:pointer;${isSel?'box-shadow:inset 0 0 0 3px #22c55e;':''}`;
-if(isMove && !b[r][c]){d.innerHTML='<div style="width:18px;height:18px;background:#22c55e;border-radius:50%;opacity:0.85"></div>';}
-else if(isMove && b[r][c]){d.style.boxShadow='inset 0 0 0 4px #22c55e';}
-if(b[r][c]){let isW=isWhite(b[r][c]);let span=document.createElement('span');span.innerText=P[b[r][c]];span.style.cssText=`font-size:38px;line-height:1;text-shadow:0 3px 3px rgba(0,0,0,0.6);color:${isW?'#f8f8f8':'#1a1a1a'};filter:drop-shadow(0 3px 2px rgba(0,0,0,0.5))`;d.appendChild(span);}
-if(c==0){let lab=document.createElement('span');lab.innerText=8-r;lab.style.cssText='position:absolute;top:2px;left:3px;font-size:10px;color:'+(light?'#7a4a28':'#ecdcc0');d.appendChild(lab)}
-if(r==7){let lab=document.createElement('span');lab.innerText='abcdefgh'[c];lab.style.cssText='position:absolute;bottom:2px;right:3px;font-size:10px;color:'+(light?'#7a4a28':'#ecdcc0');d.appendChild(lab)}
-d.onclick=()=>{
-  if(aiThinking)return; // can't move while AI thinks
-  if(sel&&isMove){history.push({b:JSON.parse(JSON.stringify(b)),turn:turn});b[r][c]=b[sel[0]][sel[1]];b[sel[0]][sel[1]]='';turn='b';sel=null;moves=[];draw();aiMove();return}
-  if(b[r][c]&&isWhite(b[r][c])){sel=[r,c];moves=getMoves(r,c);draw()}
-  else{sel=null;moves=[];draw()}
-};
-el.appendChild(d)}
-}
+function getMoves(r,c){let p=b[r][c],m=[],w=isWhite(p),t=p.toLowerCase(),dir=w?-1:1;if(t=='p'){if(inside(r+dir,c)&&!b[r+dir][c]){m.push([r+dir,c]);if((w&&r==6||!w&&r==1)&&!b[r+2*dir][c])m.push([r+2*dir,c])}for(let dc of [-1,1]){if(inside(r+dir,c+dc)&&b[r+dir][c+dc]&&isWhite(b[r+dir][c+dc])!==w)m.push([r+dir,c+dc])}}if(t=='r'||t=='q'){for(let [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){for(let i=1;i<8;i++){let nr=r+dr*i,nc=c+dc*i;if(!inside(nr,nc))break;if(!b[nr][nc])m.push([nr,nc]);else{if(isWhite(b[nr][nc])!==w)m.push([nr,nc]);break}}}}if(t=='b'||t=='q'){for(let [dr,dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]){for(let i=1;i<8;i++){let nr=r+dr*i,nc=c+dc*i;if(!inside(nr,nc))break;if(!b[nr][nc])m.push([nr,nc]);else{if(isWhite(b[nr][nc])!==w)m.push([nr,nc]);break}}}}if(t=='n'){for(let [dr,dc] of [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]]){let nr=r+dr,nc=c+dc;if(inside(nr,nc)&&(!b[nr][nc]||isWhite(b[nr][nc])!==w))m.push([nr,nc])}}if(t=='k'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){let nr=r+dr,nc=c+dc;if(inside(nr,nc)&&(!b[nr][nc]||isWhite(b[nr][nc])!==w))m.push([nr,nc])}}return m}
+function aiMove(){aiThinking=true;document.getElementById('msg').innerText='🤖 AI (Black) is thinking...';setTimeout(()=>{let all=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){if(b[r][c]&&!isWhite(b[r][c])){let ms=getMoves(r,c);ms.forEach(m=>all.push({from:[r,c],to:m,capture:!!b[m[0]][m[1]]}))}}if(all.length==0){showEndScreen('Chess',100,[['♟️','RESULT','You Win!'],['🤖','OPPONENT','AI Black'],['⏱️','MOVES',history.length],['👑','WINNER','You'],['⚡','DIFFICULTY','Normal']]);aiThinking=false;return}let captures=all.filter(x=>x.capture);let pick=captures.length>0?captures[Math.floor(Math.random()*captures.length)]:all[Math.floor(Math.random()*all.length)];history.push({b:JSON.parse(JSON.stringify(b)),turn:'w'});let captured=b[pick.to[0]][pick.to[1]];b[pick.to[0]][pick.to[1]]=b[pick.from[0]][pick.from[1]];b[pick.from[0]][pick.from[1]]='';turn='w';aiThinking=false;if(captured=='K'){showEndScreen('Chess',0,[['♟️','RESULT','AI Wins'],['🤖','OPPONENT','AI Black'],['⏱️','MOVES',history.length],['👑','WINNER','AI'],['⚡','DIFFICULTY','Normal']]);return}draw();},700);}
+function draw(){let el=document.getElementById('board');el.innerHTML='';if(!aiThinking)document.getElementById('msg').innerText='Your turn! Tap a white piece.';for(let r=0;r<8;r++)for(let c=0;c<8;c++){let d=document.createElement('div');let light=(r+c)%2==0;let bg=light?'#ecdcc0':'#7a4a28';let isSel=sel&&sel[0]==r&&sel[1]==c;let isMove=moves.some(x=>x[0]==r&&x[1]==c);d.style.cssText=`aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative;background:${bg};cursor:pointer;${isSel?'box-shadow:inset 0 0 0 3px #22c55e;':''}`;if(isMove&&!b[r][c]){d.innerHTML='<div style="width:18px;height:18px;background:#22c55e;border-radius:50%;opacity:0.85"></div>';}else if(isMove&&b[r][c]){d.style.boxShadow='inset 0 0 0 4px #22c55e';}if(b[r][c]){let isW=isWhite(b[r][c]);let span=document.createElement('span');span.innerText=P[b[r][c]];span.style.cssText=`font-size:38px;line-height:1;text-shadow:0 3px 3px rgba(0,0,0,0.6);color:${isW?'#f8f8f8':'#1a1a1a'};filter:drop-shadow(0 3px 2px rgba(0,0,0,0.5))`;d.appendChild(span);}if(c==0){let lab=document.createElement('span');lab.innerText=8-r;lab.style.cssText='position:absolute;top:2px;left:3px;font-size:10px;color:'+(light?'#7a4a28':'#ecdcc0');d.appendChild(lab)}if(r==7){let lab=document.createElement('span');lab.innerText='abcdefgh'[c];lab.style.cssText='position:absolute;bottom:2px;right:3px;font-size:10px;color:'+(light?'#7a4a28':'#ecdcc0');d.appendChild(lab)}d.onclick=()=>{if(aiThinking)return;if(sel&&isMove){history.push({b:JSON.parse(JSON.stringify(b)),turn:turn});let cap=b[r][c];b[r][c]=b[sel[0]][sel[1]];b[sel[0]][sel[1]]='';if(cap=='k'){showEndScreen('Chess',100,[['♟️','RESULT','You Win!'],['🤖','OPPONENT','AI Black'],['⏱️','MOVES',history.length],['👑','WINNER','You'],['⚡','DIFFICULTY','Normal']]);return}turn='b';sel=null;moves=[];draw();aiMove();return}if(b[r][c]&&isWhite(b[r][c])){sel=[r,c];moves=getMoves(r,c);draw()}else{sel=null;moves=[];draw()}};el.appendChild(d)}}
 start()
 </script>
 {% endblock %}
