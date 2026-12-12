@@ -1,1 +1,18 @@
-{% extends "layout.html" %}{% block content %}<div style="display:flex;align-items:center;gap:10px"><a href="/chats" style="font-size:24px">←</a><h2>Dashboard</h2></div><p>Hello, <b>{{fullname}}</b> ({{user}})</p><div style="background:#202c33;padding:15px;border-radius:12px"><h4>Quick Actions</h4><button onclick="location.href='/chats'">💬 Chats</button> <button onclick="location.href='/games'">🎮 Games</button> <button onclick="location.href='/features'">✨ Features</button> <button onclick="location.href='/security'">🔒 Security</button> <button onclick="location.href='/lock'">🔐 Lock</button> <button onclick="location.href='/edit_profile'">✏️ Edit Profile</button> <button onclick="location.href='/profile'">👤 View User</button></div><h4 style="margin-top:15px">Emojis</h4><div style="font-size:24px">{% for e in emojis %}<span>{{e}}</span>{% endfor %}</div><h4 style="margin-top:15px">Recent Chats</h4>{% for m in history %}<p style="font-size:13px">{{m.text}} - {{m.time}}</p>{% endfor %}{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="text-align:center"><h2>📊 Dashboard</h2><p style="color:#aaa">Welcome back, Victor!</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div style="background:#1a1a1a;padding:20px;border-radius:15px"><div style="font-size:32px">🎮</div><div style="font-size:24px;font-weight:bold">15</div><div style="color:#aaa;font-size:12px">GAMES</div></div>
+<div style="background:#1a1a1a;padding:20px;border-radius:15px"><div style="font-size:32px">💬</div><div style="font-size:24px;font-weight:bold">AI</div><div style="color:#aaa;font-size:12px">CHAT READY</div></div>
+<div style="background:#1a1a1a;padding:20px;border-radius:15px"><div style="font-size:32px">🏆</div><div id="dashHigh" style="font-size:24px;font-weight:bold">0</div><div style="color:#aaa;font-size:12px">HIGH SCORE</div></div>
+<div style="background:#1a1a1a;padding:20px;border-radius:15px"><div style="font-size:32px">🎯</div><div id="dashPlayed" style="font-size:24px;font-weight:bold">0</div><div style="color:#aaa;font-size:12px">GAMES PLAYED</div></div>
+</div><br>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px;display:flex;flex-direction:column;gap:10px;text-align:left">
+<a href="/chat" style="background:#22c55e;padding:12px;border-radius:10px;text-align:center;color:white;font-weight:bold">💬 Open AI Chat →</a>
+<a href="/games" style="background:#1e9eff;padding:12px;border-radius:10px;text-align:center;color:white;font-weight:bold">🎮 Play Games →</a>
+<a href="/stats" style="background:#a855f7;padding:12px;border-radius:10px;text-align:center;color:white;font-weight:bold">📊 Statistics →</a>
+<a href="/features" style="background:#f59e0b;padding:12px;border-radius:10px;text-align:center;color:black;font-weight:bold">✨ Features →</a>
+<a href="/profile" style="background:#333;padding:12px;border-radius:10px;text-align:center">👤 Profile →</a>
+</div>
+</div>
+<script>let s=JSON.parse(localStorage.getItem('proai_stats')||'{"played":0,"high":0}');document.getElementById('dashHigh').innerText=s.high;document.getElementById('dashPlayed').innerText=s.played;</script>
+{% endblock %}
