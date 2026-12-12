@@ -1,1 +1,17 @@
-{% extends "layout.html" %}{% block content %}<a href="/chats">←</a><h2>Settings</h2><p>Manage your Pro AI settings here.</p><button onclick="location.href='/security'">Security</button> <button onclick="location.href='/edit_profile'">Edit Profile</button> <button onclick="location.href='/profile'">View User</button>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="max-width:420px;margin:20px auto">
+<h2 style="text-align:center">⚙️ Settings</h2>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px;display:flex;flex-direction:column;gap:12px">
+<label style="display:flex;justify-content:space-between">🔔 Notifications <input type="checkbox" checked></label>
+<label style="display:flex;justify-content:space-between">🎵 Sound <input type="checkbox" checked></label>
+<label style="display:flex;justify-content:space-between">🌙 Dark Mode <input type="checkbox" checked></label>
+<label style="display:flex;justify-content:space-between">🎮 Game Tips <input type="checkbox" checked></label>
+<a href="/security" style="background:#333;padding:12px;border-radius:10px;text-align:center">🔒 Security →</a>
+<a href="/profile" style="background:#333;padding:12px;border-radius:10px;text-align:center">👤 Profile →</a>
+<a href="/set_password" style="background:#333;padding:12px;border-radius:10px;text-align:center">🔑 Change Password →</a>
+<button onclick="localStorage.removeItem('proai_stats');alert('Stats cleared!')" style="background:#ef4444">🗑️ Clear Game Stats</button>
+<button onclick="localStorage.clear();alert('All local data cleared!')" style="background:#444">🧹 Clear All Data</button>
+</div>
+<p style="text-align:center"><a href="/index">← Back to Home</a></p>
+</div>
+{% endblock %}
