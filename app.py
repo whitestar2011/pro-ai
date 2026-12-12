@@ -1,11 +1,9 @@
-import os, random
+import os, random, json, urllib.request
 from flask import Flask, render_template, request, session, redirect, url_for, jsonify
-app = Flask(__name__)
+app = Flask(__name__, template_folder='template')
 app.secret_key = os.environ.get("SECRET_KEY", "pro-ai-secret")
-
 GENAI_API = os.environ.get("GENAI_API", "")
 
-# 15 GAMES LIST
 GAMES = [
   {"id":"chess","name":"Chess","emoji":"♟️","desc":"You vs AI"},
   {"id":"ludo","name":"Ludo King","emoji":"🎲","desc":"Computer / Local 2-4"},
@@ -34,7 +32,6 @@ def games():
 
 @app.route('/games/<game_id>')
 def game_page(game_id):
-    # Allow any of 15 games
     ids=[g['id'] for g in GAMES]
     if game_id not in ids:
         return redirect('/games')
@@ -52,18 +49,25 @@ def chat():
         msg=request.form.get('message','')
         if msg:
             session['messages'].append({"role":"user","text":msg})
-            # Simple AI reply - replace with Gemini if GENAI_API is set
-            reply = f"I hear you: {msg}. I am Pro AI, your Naija assistant. Ask me about games, code, or anything!"
-            if GENAI_API:
-                try:
-                    import urllib.request, json
-                    # Gemini call - keep simple, fallback if fails
-                    reply = f"[AI Brain] {msg} - Nice question! Let me think... Pro AI is here to help you build and learn."
-                except:
-                    pass
+            reply = get_ai_reply(msg)
             session['messages'].append({"role":"ai","text":reply})
             session.modified=True
     return render_template('chat.html', messages=session.get('messages',[]))
+
+def get_ai_reply(msg):
+    # If no key, use fallback
+    if not GENAI_API:
+        return f"I hear you: {msg}. I am Pro AI, your Naija assistant. Ask me about games, code, or anything! (Add GENAI_API key in Render to unlock smart AI)"
+    try:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GENAI_API}"
+        data = json.dumps({"contents":[{"parts":[{"text": f"You are Pro AI, Victor's friendly Naija assistant. Answer simply and helpfully. User: {msg}"}]}]}).encode()
+        req = urllib.request.Request(url, data=data, headers={"Content-Type":"application/json"})
+        with urllib.request.urlopen(req, timeout=15) as res:
+            j = json.loads(res.read().decode())
+            return j['candidates'][0]['content']['parts'][0]['text']
+    except Exception as e:
+        print("Gemini error:", e)
+        return f"I hear you: {msg}. My smart brain is having small network wahala, but I'm still here! Try again in a minute."
 
 @app.route('/dashboard')
 def dashboard():
