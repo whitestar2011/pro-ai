@@ -1,12 +1,8 @@
 {% extends "layout.html" %}{% block content %}
-<h2 style="text-align:center">🎮 15 Games</h2>
-<a href="/stats" style="display:block;background:#2a1a5a;padding:15px;border-radius:15px;text-align:center;margin-bottom:15px;font-size:18px;color:white">📊 VIEW ALL STATISTICS</a>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div style="text-align:center"><h2>🎮 All Games</h2>
+<a href="/stats" style="display:block;background:#2a1a5a;padding:15px;border-radius:15px;margin-bottom:15px;font-size:18px">📊 VIEW ALL STATISTICS</a>
 {% for g in games %}
-<a href="/games/{{g.id}}" style="background:#1a1a1a;padding:18px;border-radius:15px;text-align:center;color:white">
-<div style="font-size:40px">{{g.emoji}}</div>
-<b>{{g.name}}</b><br><small style="color:#aaa">{{g.desc}}</small>
-</a>
+<a href="/games/{{ g.id }}"><div style="display:flex;gap:12px;align-items:center;background:#1a1a1a;padding:15px;border-radius:15px;margin:8px 0;text-align:left"><span style="font-size:36px">{{ g.emoji }}</span><div><b style="color:white;font-size:18px">{{ g.name }}</b><br><span style="color:#aaa;font-size:13px">{{ g.desc }}</span></div><span style="margin-left:auto;color:#4ade80;font-size:20px">▶</span></div></a>
 {% endfor %}
 </div>
 {% endblock %}
