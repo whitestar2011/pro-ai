@@ -1,1 +1,8 @@
-{% extends "layout.html" %}{% block content %}<h2>Oops</h2><p>Page not found.</p><button onclick="location.href='/chats'">Back to Chats</button>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="max-width:420px;margin:40px auto;text-align:center">
+<div style="font-size:80px">😕</div><h2>Oops! Something went wrong</h2><p style="color:#aaa">The page you are looking for doesn't exist or had a small wahala.<br>Don't worry, your games are safe.</p>
+<a href="/index" style="display:block;background:#22c55e;padding:16px;border-radius:12px;font-weight:bold">🏠 Back to Home</a>
+<a href="/games" style="display:block;background:#1e9eff;padding:16px;border-radius:12px;margin-top:10px;font-weight:bold">🎮 Back to Games</a>
+<a href="/chat" style="display:block;background:#a855f7;padding:16px;border-radius:12px;margin-top:10px;font-weight:bold">💬 Talk to Pro AI</a>
+</div>
+{% endblock %}
