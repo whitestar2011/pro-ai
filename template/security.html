@@ -1,1 +1,14 @@
-{% extends "layout.html" %}{% block content %}<div style="display:flex;align-items:center;gap:10px"><a href="/chats" style="font-size:24px">←</a><h2>🔒 Security</h2></div><p>Account: <b>{{user}}</b></p><div style="background:#202c33;padding:15px;border-radius:12px"><h4>Reset / Lock Code</h4><button onclick="sendCode()" style="width:100%">Send Reset Code to Email</button><input id="codeInput" placeholder="Enter 6-digit code" style="width:100%;margin-top:8px"><button onclick="verifyCode()" style="width:100%;margin-top:8px">Verify Code</button><p id="secMsg"></p></div><div style="background:#202c33;padding:15px;border-radius:12px;margin-top:10px"><button onclick="location.href='/set_password'" style="width:100%">Change Password</button></div><script>async function sendCode(){let r=await fetch('/api/send_reset_code',{method:'POST'});let d=await r.json();document.getElementById('secMsg').innerText=d.message||'Sent';}async function verifyCode(){let c=document.getElementById('codeInput').value;let r=await fetch('/api/verify_reset_code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})});let d=await r.json();document.getElementById('secMsg').innerText=d.success?'Verified ✅':'Wrong / Expired';}</script>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="max-width:420px;margin:20px auto;text-align:center">
+<h2>🔒 Security</h2><p style="color:#aaa">Keep your account safe</p>
+<div style="background:#1a1a1a;padding:15px;border-radius:15px;text-align:left;display:flex;flex-direction:column;gap:12px">
+<div>✅ <b>Password Protected</b><br><span style="color:#aaa;font-size:13px">Your account uses password login</span></div>
+<div>✅ <b>Session Active</b><br><span style="color:#aaa;font-size:13px">You are logged in as Victor</span></div>
+<div>🛡️ <b>2-Step Verification</b><br><span style="color:#aaa;font-size:13px">OTP sent to email on login</span></div>
+<a href="/set_password" style="background:#22c55e;padding:12px;border-radius:10px;text-align:center;font-weight:bold">🔑 Change Password</a>
+<a href="/forgot_password" style="background:#333;padding:12px;border-radius:10px;text-align:center">Forgot Password?</a>
+<a href="/lock" style="background:#f59e0b;padding:12px;border-radius:10px;text-align:center;color:black;font-weight:bold">🔒 Lock App</a>
+<a href="/logout" style="background:#ef4444;padding:12px;border-radius:10px;text-align:center">🚪 Logout Everywhere</a>
+</div>
+</div>
+{% endblock %}
