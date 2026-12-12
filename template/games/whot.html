@@ -1,0 +1,29 @@
+{% extends "layout.html" %}{% block content %}
+<div style="text-align:center"><a href="/games">← Games</a><h2>🃏 Naija Whot - You vs Computer</h2>
+<p id="info">Your turn! Tap a card that matches number or shape.</p>
+<p>Center Card: <span id="center" style="font-size:40px">🃏</span> <span id="centerText"></span></p>
+<p>Computer has: <span id="compCount">5</span> cards</p>
+<h3>Your Cards (Tap to Play)</h3>
+<div id="hand" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div><br>
+<button onclick="drawCard()">🃏 Draw Card</button>
+<button onclick="location.reload()">↻ New Game</button>
+<p style="font-size:12px;color:#aaa">Rules: Match number OR shape. 1 = Hold On, 2 = Pick 2, 5 = Pick 3, 8 = Suspension, 14 = General Market, 20 = Whot! Call shape.</p>
+</div>
+<div id="endScreen" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.92);z-index:9999;text-align:center;padding:20px"><div style="font-size:70px">👑</div><h1 id="endTitle" style="color:#facc15">NEW HIGH SCORE!</h1><p style="color:#aaa">FINAL SCORE</p><div id="endScore" style="font-size:80px;color:#22d3ee">0</div><div id="endStats" style="background:#111;padding:15px;border-radius:15px;max-width:340px;margin:15px auto;text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:12px"></div><button onclick="playAgain()" style="background:linear-gradient(90deg,#22d3ee,#22c55e);width:100%;max-width:340px;padding:16px;font-size:20px">↻ PLAY AGAIN</button><br><br><a href="/games" style="color:#60a5fa">🏠 MAIN MENU</a><br><a href="/stats" style="color:#facc15">📊 VIEW STATISTICS</a></div>
+<script>
+function showEndScreen(t,s,stats){let hsKey='hs_'+location.pathname;let old=parseInt(localStorage.getItem(hsKey)||'0');if(s>old)localStorage.setItem(hsKey,s);document.getElementById('endTitle').innerText=s>old?'👑 NEW HIGH SCORE!':'🏁 GAME OVER';document.getElementById('endScore').innerText=s;document.getElementById('endStats').innerHTML=stats.map(x=>`<div>${x[0]} ${x[1]}<br><b style="color:#38bdf8">${x[2]}</b></div>`).join('');document.getElementById('endScreen').style.display='block';}
+function playAgain(){location.reload();}
+let shapes=['🔺','⭐','⚪','✚','■']; let deck=[], hand=[], comp=[], center=null, turn='you';
+function makeDeck(){deck=[];for(let sh of shapes){for(let n of [1,2,3,4,5,6,7,8,10,11,12,13,14]) deck.push({n,sh});}deck.push({n:20,sh:'🃏'},{n:20,sh:'🃏'});deck.sort(()=>Math.random()-0.5);}
+function cardStr(c){return c.n==20?'WHOT 20':c.n+' '+c.sh}
+function draw(){if(deck.length==0)makeDeck();return deck.pop();}
+function start(){makeDeck();hand=[];comp=[];for(let i=0;i<5;i++){hand.push(draw());comp.push(draw());}center=draw();render();}
+function render(){document.getElementById('center').innerText=center.sh;document.getElementById('centerText').innerText=cardStr(center);document.getElementById('compCount').innerText=comp.length;document.getElementById('info').innerText=turn=='you'?'Your turn! Tap a matching card.':'Computer is thinking...';document.getElementById('hand').innerHTML=hand.map((c,i)=>`<button onclick="playCard(${i})" style="font-size:20px;padding:12px;background:${c.n==20?'gold':'#222'};color:${c.n==20?'black':'white'}">${cardStr(c)}</button>`).join(' ');}
+function canPlay(c){return c.n==20||c.n==center.n||c.sh==center.sh}
+function playCard(i){if(turn!='you')return;let c=hand[i];if(!canPlay(c)){alert('Cannot play! Match number '+center.n+' or shape '+center.sh+' or play 20 Whot!');return}hand.splice(i,1);center=c;checkWin();turn='comp';render();setTimeout(compMove,800);}
+function drawCard(){if(turn!='you')return;hand.push(draw());turn='comp';render();setTimeout(compMove,600);}
+function compMove(){let idx=comp.findIndex(c=>canPlay(c));if(idx>=0){center=comp.splice(idx,1)[0];}else{comp.push(draw());}checkWin();turn='you';render();}
+function checkWin(){if(hand.length==0){showEndScreen('Whot',100,[['🏆','WINNER','You'],['🃏','CARDS LEFT','0'],['🤖','COMPUTER',comp.length],['⏱️','GAME','Whot'],['⚡','DIFFICULTY','Normal']]);}if(comp.length==0){showEndScreen('Whot',0,[['🏆','WINNER','Computer'],['🃏','YOUR CARDS',hand.length],['🤖','COMPUTER','0'],['⏱️','GAME','Whot'],['⚡','DIFFICULTY','Normal']]);}}
+start();
+</script>
+{% endblock %}
