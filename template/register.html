@@ -1,1 +1,12 @@
-{% extends "layout.html" %}{% block content %}<h2>Create Account</h2>{% if error %}<p class="err">{{error}}</p>{% endif %}<form method="POST"><input name="fullname" placeholder="Full Name" required><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (min 6)" required><input name="confirm" type="password" placeholder="Confirm Password" required><button type="submit" style="width:100%">Register</button></form><p style="text-align:center;font-size:13px;margin-top:12px">Have account? <a href="/login">Login</a></p>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="max-width:400px;margin:20px auto;text-align:center">
+<h2>✨ Create Account</h2><p style="color:#aaa">Join Pro AI</p>
+<form method="POST" action="/register" style="display:flex;flex-direction:column;gap:12px;text-align:left">
+<label>Full Name</label><input name="name" placeholder="Victor" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<label>Email</label><input name="email" type="email" placeholder="you@example.com" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<label>Password</label><input name="password" type="password" placeholder="Create password" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<button type="submit" style="width:100%;padding:16px;font-size:18px">Create Account ➤</button>
+</form>
+<p>Already have account? <a href="/login">Login</a></p>
+</div>
+{% endblock %}
