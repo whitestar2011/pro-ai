@@ -1,1 +1,10 @@
-{% extends "layout.html" %}{% block content %}<h2>Verify Code</h2>{% if error %}<p class="err">{{error}}</p>{% endif %}<p style="font-size:13px;color:#8696a0">Enter the 6-digit code sent to your email. Expires in 10 min.</p><form method="POST"><input name="code" placeholder="123456" required><button style="width:100%">Verify</button></form>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<div style="max-width:400px;margin:20px auto;text-align:center">
+<div style="font-size:60px">📩</div><h2>Verify OTP</h2><p style="color:#aaa">We sent a 6-digit code to your email.<br>For demo, enter any 6 digits e.g. 123456</p>
+<form method="POST" action="/verify_otp" style="display:flex;gap:8px;justify-content:center">
+<input name="otp" maxlength="6" placeholder="123456" required style="padding:16px;font-size:24px;text-align:center;letter-spacing:8px;width:180px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+</form><br>
+<form method="POST" action="/verify_otp"><button type="submit" style="width:100%;padding:16px;font-size:18px">Verify ➤</button></form>
+<br><p><a href="/register">Resend Code</a> • <a href="/login">Back to Login</a></p>
+</div>
+{% endblock %}
