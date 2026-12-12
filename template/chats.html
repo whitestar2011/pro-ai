@@ -1,22 +1,18 @@
 {% extends "layout.html" %}{% block content %}
-<h2>💬 Pro AI Chat</h2>
+<h2 style="text-align:center">💬 Pro AI Chat</h2>
 <div class="chat-box" style="display:flex;flex-direction:column;gap:10px">
 {% for m in messages %}
-<div style="background:{{ '#22c55e' if m.role=='user' else '#222' }};padding:10px;border-radius:12px">{{ m.text }}</div>
+<div style="background:{{ '#22c55e' if m.role=='user' else '#222' }};padding:12px;border-radius:12px">{{ m.text }}</div>
 {% endfor %}
 </div>
-
 <div id="emojiBox" style="display:none;flex-wrap:wrap;gap:8px;background:#222;padding:10px;border-radius:12px;position:fixed;bottom:70px;left:10px;right:10px;z-index:1000">
 <span onclick="addEmoji('😂')">😂</span><span onclick="addEmoji('❤️')">❤️</span><span onclick="addEmoji('😍')">😍</span><span onclick="addEmoji('🔥')">🔥</span><span onclick="addEmoji('😭')">😭</span><span onclick="addEmoji('😊')">😊</span><span onclick="addEmoji('😎')">😎</span><span onclick="addEmoji('🥺')">🥺</span><span onclick="addEmoji('🙏')">🙏</span><span onclick="addEmoji('👍')">👍</span><span onclick="addEmoji('👎')">👎</span><span onclick="addEmoji('👋')">👋</span><span onclick="addEmoji('💔')">💔</span><span onclick="addEmoji('💯')">💯</span><span onclick="addEmoji('😡')">😡</span><span onclick="addEmoji('🤔')">🤔</span><span onclick="addEmoji('😴')">😴</span><span onclick="addEmoji('🎮')">🎮</span><span onclick="addEmoji('⚽')">⚽</span><span onclick="addEmoji('🎲')">🎲</span><span onclick="addEmoji('🍕')">🍕</span><span onclick="addEmoji('🚀')">🚀</span><span onclick="addEmoji('⭐')">⭐</span><span onclick="addEmoji('🎉')">🎉</span><span onclick="addEmoji('😇')">😇</span><span onclick="addEmoji('🤣')">🤣</span><span onclick="addEmoji('😅')">😅</span><span onclick="addEmoji('🙄')">🙄</span><span onclick="addEmoji('😋')">😋</span><span onclick="addEmoji('🤗')">🤗</span><span onclick="addEmoji('😜')">😜</span><span onclick="addEmoji('🤯')">🤯</span><span onclick="addEmoji('👑')">👑</span><span onclick="addEmoji('💪')">💪</span>
 </div>
-
 <form class="chat-form" method="POST" action="/chat">
 <button type="button" onclick="toggleEmoji()">😊</button>
 <input name="message" id="msgInput" placeholder="Type message..." required>
 <button type="submit">Send ➤</button>
 </form>
-<script>
-function addEmoji(e){let i=document.getElementById('msgInput');i.value+=e;i.focus();}
-function toggleEmoji(){let b=document.getElementById('emojiBox');b.style.display=b.style.display=='none'?'flex':'none';}
-</script>
+<div style="text-align:center;margin-top:10px"><a href="/clear-chat" style="color:#888;font-size:13px">🗑️ Clear Chat</a></div>
+<script>function addEmoji(e){let i=document.getElementById('msgInput');i.value+=e;i.focus();}function toggleEmoji(){let b=document.getElementById('emojiBox');b.style.display=b.style.display=='none'?'flex':'none';}</script>
 {% endblock %}
