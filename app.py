@@ -2,6 +2,7 @@ import os, json, urllib.request, random, smtplib, time, re
 from datetime import datetime
 from email.mime.text import MIMEText
 from flask import Flask, render_template, request, session, redirect, url_for, jsonify
+from functools import wraps
 
 app = Flask(__name__, template_folder='template', static_folder='static')
 app.secret_key = os.environ.get("SECRET_KEY", "pro-ai-secret")
@@ -10,7 +11,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 EMAIL_USER = os.environ.get("EMAIL_USER", "")
 EMAIL_PASS = os.environ.get("EMAIL_PASS", "")
 
-# --- USERS SAVED TO FILE SO THEY DON'T DISAPPEAR ON RESTART ---
+# --- USERS SAVED TO FILE ---
 USERS_FILE = "users.json"
 def load_users():
     try:
@@ -47,6 +48,15 @@ GAMES = [
 def is_valid_email(email):
     return re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email) is not None
 
+# --- LOGIN REQUIRED - FIXES Get Started SKIPPING LOGIN ---
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if 'user' not in session and 'user_email' not in session and 'user_id' not in session:
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated
+
 # --- OTP SYSTEM ---
 def generate_otp():
     return str(random.randint(100000, 999999))
@@ -64,7 +74,7 @@ def send_otp_email(to_email, otp, purpose):
                 server.sendmail(EMAIL_USER, [to_email], msg.as_string())
             return True
         except Exception as e:
-            print("Email error - invalid email or Gmail rejected:", e)
+            print("Email error:", e)
             return False
     else:
         print(f"=== TEST OTP for {to_email} ({purpose}): {otp} ===")
@@ -94,31 +104,76 @@ def check_otp(entered):
     session.modified = True
     return True, "Verified!"
 
+# --- AI BRAIN - PLAIN AMERICAN ENGLISH ONLY, NO SLANG, NEVER SLEEPS ---
+def get_offline_reply(msg):
+    m = msg.lower().strip()
+    now = datetime.now()
+    if any(w in m for w in ['hello','hi','hey']):
+        return "Hello. I am Pro AI. How can I help you today?"
+    if 'time' in m:
+        return f"The current time is {now.strftime('%I:%M %p')}."
+    if 'date' in m or 'today' in m:
+        return f"Today is {now.strftime('%A, %B %d, %Y')}."
+    if 'who are you' in m or 'your name' in m:
+        return "I am Pro AI, your personal assistant. I can answer questions, help with tasks, and provide information."
+    if 'thank' in m:
+        return "You are welcome. Let me know if you need anything else."
+    if 'bye' in m:
+        return "Goodbye. Have a great day."
+    if 'help' in m:
+        return "I can help you with questions, writing, planning, and information. What do you need help with?"
+    return "I understand your message. Could you please provide more details so I can help you accurately?"
+
+def get_ai_reply(msg):
+    # Try Gemini first, with professional American English prompt
+    if GENAI_API:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GENAI_API}"
+            prompt = f"You are Pro AI, a professional personal assistant. Respond only in plain American English. Use clear, professional language. Do not use slang. User: {msg}"
+            data = json.dumps({"contents":[{"parts":[{"text": prompt}]}]}).encode()
+            req = urllib.request.Request(url, data=data, headers={"Content-Type":"application/json"})
+            with urllib.request.urlopen(req, timeout=15) as res:
+                j = json.loads(res.read().decode())
+                text = j['candidates'][0]['content']['parts'][0]['text']
+                if text and len(text.strip()) > 2:
+                    return text.strip()
+        except Exception as e:
+            print("Gemini error, using offline brain:", e)
+    # Fallback NEVER says sleeping / wahala - always answers
+    return get_offline_reply(msg)
+
 @app.route('/')
 def splash():
     return render_template('splash.html')
 @app.route('/index')
+@login_required
 def index():
     return render_template('index.html', games=GAMES)
 @app.route('/home')
+@login_required
 def home():
     return render_template('index.html', games=GAMES)
 @app.route('/games')
+@login_required
 def games():
     return render_template('games.html', games=GAMES)
 @app.route('/games/<game_id>')
+@login_required
 def game_page(game_id):
     ids=[g['id'] for g in GAMES]
     if game_id not in ids:
         return redirect('/games')
     return render_template(f'games/{game_id}.html', games=GAMES)
 @app.route('/features')
+@login_required
 def features():
     return render_template('features.html', games=GAMES)
 @app.route('/stats')
+@login_required
 def stats():
     return render_template('stats.html', games=GAMES)
 @app.route('/dashboard')
+@login_required
 def dashboard():
     return render_template('dashboard.html', games=GAMES)
 @app.route('/admin')
@@ -127,36 +182,41 @@ def admin():
         return redirect('/login_password')
     return render_template('admin.html', games=GAMES)
 
+# --- CHAT - FIXED: Date once per day handled in frontend, same session, no new chat on wake word ---
 @app.route('/chat', methods=['GET','POST'])
+@login_required
 def chat():
     if 'messages' not in session:
-        session['messages']=[{"role":"ai","text":"Hello Victor! I am Pro AI. How can I help?","time":datetime.now().strftime("%I:%M %p"),"date":datetime.now().strftime("%B %d, %Y"),"status":"seen"}]
+        session['messages']=[{"role":"ai","text":"Hello. I am Pro AI. How can I help you today?","time":datetime.now().strftime("%I:%M %p"),"date":datetime.now().strftime("%B %d, %Y"),"status":"seen"}]
+        session.modified=True
     if request.method=='POST':
-        msg=request.form.get('message','')
-        if msg:
+        # Support both form (from chat.html) and JSON (from wake word)
+        msg = request.form.get('message','')
+        if not msg:
+            j = request.get_json(silent=True) or {}
+            msg = j.get('message','')
+        # Wake word: "Professor, what is the time?" -> strip Professor, answer in SAME chat
+        clean_msg = re.sub(r'^professor[,.]?\s*', '', msg, flags=re.I).strip() or msg
+        if clean_msg:
             now=datetime.now()
-            session['messages'].append({"role":"user","text":msg,"time":now.strftime("%I:%M %p"),"date":now.strftime("%B %d, %Y"),"status":"sent"})
-            reply = get_ai_reply(msg)
+            session['messages'].append({"role":"user","text":clean_msg,"time":now.strftime("%I:%M %p"),"date":now.strftime("%B %d, %Y"),"status":"sent"})
+            reply = get_ai_reply(clean_msg)
             for m in session['messages']:
                 if m.get('role')=='user':
                     m['status']='seen'
             session['messages'].append({"role":"ai","text":reply,"time":datetime.now().strftime("%I:%M %p"),"date":datetime.now().strftime("%B %d, %Y"),"status":"seen"})
             session.modified=True
+            # If AJAX / fetch, return JSON so frontend does NOT reload and does NOT create new chat
+            if request.headers.get('Content-Type','').startswith('application/x-www-form-urlencoded') or request.is_json or 'fetch' in request.headers.get('X-Requested-With','').lower() or request.args.get('ajax')=='1':
+                return jsonify({'reply': reply, 'messages': session['messages']})
+            # If normal form post from old template, return JSON too
+            if request.form.get('message') is not None and request.headers.get('Accept','').find('application/json')!=-1:
+                return jsonify({'reply': reply})
+    # GET: render chat, frontend will group dates (show date once per day)
     return render_template('chat.html', messages=session.get('messages',[]))
-def get_ai_reply(msg):
-    if not GENAI_API:
-        return f"I hear you: {msg}. I am Pro AI, your Naija assistant!"
-    try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GENAI_API}"
-        data = json.dumps({"contents":[{"parts":[{"text": f"You are Pro AI, Victor's friendly Naija assistant. User: {msg}"}]}]}).encode()
-        req = urllib.request.Request(url, data=data, headers={"Content-Type":"application/json"})
-        with urllib.request.urlopen(req, timeout=15) as res:
-            j = json.loads(res.read().decode())
-            return j['candidates'][0]['content']['parts'][0]['text']
-    except Exception as e:
-        print("Gemini error:", e)
-        return f"I hear you: {msg}. My smart brain is having small wahala, try again!"
+
 @app.route('/clear-chat')
+@login_required
 def clear_chat():
     session.pop('messages',None)
     return redirect('/chat')
@@ -293,25 +353,28 @@ def logout():
     return redirect('/login')
 
 @app.route('/profile')
+@login_required
 def profile():
     return render_template('profile.html', user=session.get('user','Victor'))
 @app.route('/edit_profile', methods=['GET','POST'])
+@login_required
 def edit_profile():
     if request.method=='POST':
         session['user']=request.form.get('name','Victor')
         return redirect('/profile')
     return render_template('edit_profile.html', user=session.get('user','Victor'))
 @app.route('/settings', methods=['GET','POST'])
+@login_required
 def settings():
     return render_template('settings.html')
 @app.route('/security')
+@login_required
 def security():
     return render_template('security.html')
 @app.route('/lock', methods=['GET','POST'])
 def lock():
     error=None
     if request.method=='POST':
-        # FIXED: Use email you typed in lock page, not victor@proai.com
         email=request.form.get('email','').strip().lower() or session.get('user_email','')
         if not is_valid_email(email):
             error="Enter a valid email to receive OTP."
