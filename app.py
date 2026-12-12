@@ -1,4 +1,4 @@
-import os, json, urllib.request, random, smtplib, time
+import os, json, urllib.request, random, smtplib, time, re
 from datetime import datetime
 from email.mime.text import MIMEText
 from flask import Flask, render_template, request, session, redirect, url_for, jsonify
@@ -10,8 +10,21 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 EMAIL_USER = os.environ.get("EMAIL_USER", "")
 EMAIL_PASS = os.environ.get("EMAIL_PASS", "")
 
-# Simple user store in session - for real app use DB, for now session + memory
-USERS = {}  # email -> {name, password}
+# --- USERS SAVED TO FILE SO THEY DON'T DISAPPEAR ON RESTART ---
+USERS_FILE = "users.json"
+def load_users():
+    try:
+        with open(USERS_FILE) as f:
+            return json.load(f)
+    except:
+        return {}
+def save_users():
+    try:
+        with open(USERS_FILE, "w") as f:
+            json.dump(USERS, f)
+    except Exception as e:
+        print("Save users error:", e)
+USERS = load_users()
 
 GAMES = [
   {"id":"chess","name":"Chess","emoji":"♟️","desc":"You vs AI"},
@@ -31,14 +44,15 @@ GAMES = [
   {"id":"hangman","name":"Hangman","emoji":"🔤","desc":"Guess word"},
 ]
 
+def is_valid_email(email):
+    return re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email) is not None
+
 # --- OTP SYSTEM ---
 def generate_otp():
     return str(random.randint(100000, 999999))
-
 def send_otp_email(to_email, otp, purpose):
-    # Try real email, fallback to print for testing
     subject = f"Pro AI - Your {purpose} Code: {otp}"
-    body = f"Hello Victor,\n\nYour Pro AI {purpose} code is: {otp}\n\nThis code expires in 10 minutes. It can be used ONCE only. If you request a new code, the old one will stop working.\n\nIf you did not request this, ignore this email.\n\n- Pro AI Team"
+    body = f"Hello,\n\nYour Pro AI {purpose} code is: {otp}\n\nExpires in 10 minutes. One-time use only. If you request a new code, old one dies.\n\n- Pro AI Team"
     if EMAIL_USER and EMAIL_PASS:
         try:
             msg = MIMEText(body)
@@ -48,30 +62,25 @@ def send_otp_email(to_email, otp, purpose):
             with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=15) as server:
                 server.login(EMAIL_USER, EMAIL_PASS)
                 server.sendmail(EMAIL_USER, [to_email], msg.as_string())
-            print(f"OTP sent to {to_email} for {purpose}")
             return True
         except Exception as e:
-            print("Email error:", e)
+            print("Email error - invalid email or Gmail rejected:", e)
             return False
     else:
         print(f"=== TEST OTP for {to_email} ({purpose}): {otp} ===")
         return False
-
 def create_otp(email, purpose):
     otp = generate_otp()
-    # Old code dies immediately when new one is created
     session['otp_code'] = otp
     session['otp_email'] = email
     session['otp_purpose'] = purpose
-    session['otp_expires'] = time.time() + 600  # 10 minutes
+    session['otp_expires'] = time.time() + 600
     session['otp_used'] = False
     session['otp_attempts'] = 0
     sent = send_otp_email(email, otp, purpose)
-    # For testing if email not configured, store in session to show on verify page
     session['otp_debug'] = otp if not sent else None
     session.modified = True
     return otp
-
 def check_otp(entered):
     if session.get('otp_used'):
         return False, "This code has already been used. Request a new one."
@@ -85,7 +94,6 @@ def check_otp(entered):
     session.modified = True
     return True, "Verified!"
 
-# --- HOME ---
 @app.route('/')
 def splash():
     return render_template('splash.html')
@@ -119,7 +127,6 @@ def admin():
         return redirect('/login_password')
     return render_template('admin.html', games=GAMES)
 
-# --- CHAT ---
 @app.route('/chat', methods=['GET','POST'])
 def chat():
     if 'messages' not in session:
@@ -154,22 +161,21 @@ def clear_chat():
     session.pop('messages',None)
     return redirect('/chat')
 
-# --- AUTH WITH REAL OTP ---
 @app.route('/login', methods=['GET','POST'])
 def login():
-    error = None
+    error=None
     if request.method=='POST':
         email=request.form.get('email','').strip().lower()
         pwd=request.form.get('password','')
-        user=USERS.get(email)
-        if user and user['password']==pwd:
-            session['user']=user['name']
-            session['user_email']=email
-            return redirect('/index')
+        if not is_valid_email(email):
+            error="That email is not valid. Example: victor@gmail.com"
         else:
-            # If user exists but password wrong, or not exists - send OTP to verify identity for login
-            error="Account not found or wrong password. Register first or use Forgot Password."
-            # Keep email for retry
+            user=USERS.get(email)
+            if user and user['password']==pwd:
+                session['user']=user['name'];session['user_email']=email
+                return redirect('/index')
+            else:
+                error="Account not found or wrong password. Register first or use Forgot Password."
     return render_template('login.html', error=error)
 
 @app.route('/register', methods=['GET','POST'])
@@ -179,26 +185,22 @@ def register():
         name=request.form.get('name','').strip()
         email=request.form.get('email','').strip().lower()
         pwd=request.form.get('password','')
-        if email in USERS:
+        if not is_valid_email(email):
+            error="That email is not valid. Check it - e.g. victor@gmail.com"
+        elif email in USERS:
             error="This email already has an account. Please Login."
         else:
-            # Save pending user, DON'T create yet - must verify OTP first
-            session['pending_name']=name
-            session['pending_email']=email
-            session['pending_password']=pwd
+            session['pending_name']=name;session['pending_email']=email;session['pending_password']=pwd
             create_otp(email, "Registration")
             return redirect('/verify_otp')
     return render_template('register.html', error=error)
 
 @app.route('/verify_otp', methods=['GET','POST'])
 def verify_otp():
-    error=None
-    success=None
-    # Show remaining time
-    remaining = int(session.get('otp_expires',0) - time.time())
-    if remaining < 0: remaining = 0
+    error=None;success=None
+    remaining=int(session.get('otp_expires',0)-time.time())
+    if remaining<0: remaining=0
     if request.method=='POST':
-        # Resend button?
         if request.form.get('action')=='resend':
             email=session.get('otp_email') or session.get('pending_email')
             purpose=session.get('otp_purpose','Verification')
@@ -208,17 +210,16 @@ def verify_otp():
                 remaining=600
             return render_template('verify_otp.html', error=error, success=success, remaining=remaining, debug_code=session.get('otp_debug'), email=session.get('otp_email'))
         entered=request.form.get('otp','').strip()
-        ok, msg = check_otp(entered)
+        ok,msg=check_otp(entered)
         if not ok:
             error=msg
         else:
             purpose=session.get('otp_purpose')
-            # What to do after verified - depends on purpose
             if purpose=="Registration":
                 email=session.get('pending_email')
                 USERS[email]={"name":session.get('pending_name','Victor'),"password":session.get('pending_password','')}
-                session['user']=session.get('pending_name','Victor')
-                session['user_email']=email
+                save_users()
+                session['user']=session.get('pending_name','Victor');session['user_email']=email
                 session.pop('pending_name',None);session.pop('pending_email',None);session.pop('pending_password',None)
                 return redirect('/index')
             elif purpose in ["Forgot Password","Reset Password"]:
@@ -233,24 +234,28 @@ def verify_otp():
 
 @app.route('/forgot_password', methods=['GET','POST'])
 def forgot_password():
+    error=None
     if request.method=='POST':
         email=request.form.get('email','').strip().lower()
+        if not is_valid_email(email):
+            error="That email is not valid."
+            return render_template('forgot_password.html', error=error)
         session['pending_email']=email
         create_otp(email, "Forgot Password")
         return redirect('/verify_otp')
-    return render_template('forgot_password.html')
+    return render_template('forgot_password.html', error=error)
 
 @app.route('/reset_password', methods=['GET','POST'])
 def reset_password():
-    # Must have verified OTP for this purpose, or allow if coming from verify
     if request.method=='POST':
         pwd=request.form.get('password','')
         email=session.get('pending_email') or session.get('user_email')
-        if email in USERS:
-            USERS[email]['password']=pwd
-        elif email:
-            USERS[email]={"name":session.get('user','Victor'),"password":pwd}
-        # Clear OTP so it can't be reused
+        if email:
+            if email in USERS:
+                USERS[email]['password']=pwd
+            else:
+                USERS[email]={"name":session.get('user','Victor'),"password":pwd}
+            save_users()
         session.pop('otp_code',None);session['otp_used']=True
         return redirect('/login')
     return render_template('reset_password.html')
@@ -258,10 +263,9 @@ def reset_password():
 @app.route('/set_password', methods=['GET','POST'])
 def set_password():
     if request.method=='POST':
-        # If changing password, require OTP first - send OTP if not verified yet
         if not session.get('otp_used'):
             email=session.get('user_email') or session.get('pending_email','')
-            if email:
+            if email and is_valid_email(email):
                 create_otp(email, "Set Password")
                 return redirect('/verify_otp')
         pwd=request.form.get('password','')
@@ -271,6 +275,7 @@ def set_password():
                 USERS[email]['password']=pwd
             else:
                 USERS[email]={"name":session.get('user','Victor'),"password":pwd}
+            save_users()
         session.pop('otp_code',None);session['otp_used']=True
         return redirect('/login')
     return render_template('set_password.html')
@@ -282,13 +287,11 @@ def login_password():
             session['is_admin']=True
             return redirect('/admin')
     return render_template('login_password.html')
-
 @app.route('/logout')
 def logout():
     session.clear()
     return redirect('/login')
 
-# --- PROFILE / SETTINGS / SECURITY ---
 @app.route('/profile')
 def profile():
     return render_template('profile.html', user=session.get('user','Victor'))
@@ -306,9 +309,13 @@ def security():
     return render_template('security.html')
 @app.route('/lock', methods=['GET','POST'])
 def lock():
-    # Lock requires OTP to unlock
+    error=None
     if request.method=='POST':
-        email=session.get('user_email') or 'victor@proai.com'
+        # FIXED: Use email you typed in lock page, not victor@proai.com
+        email=request.form.get('email','').strip().lower() or session.get('user_email','')
+        if not is_valid_email(email):
+            error="Enter a valid email to receive OTP."
+            return render_template('lock.html', error=error)
         create_otp(email, "App Lock")
         return redirect('/verify_otp')
     return render_template('lock.html')
