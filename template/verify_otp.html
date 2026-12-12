@@ -1,10 +1,21 @@
 {% extends "layout.html" %}{% block content %}
 <div style="max-width:400px;margin:20px auto;text-align:center">
-<div style="font-size:60px">📩</div><h2>Verify OTP</h2><p style="color:#aaa">We sent a 6-digit code to your email.<br>For demo, enter any 6 digits e.g. 123456</p>
-<form method="POST" action="/verify_otp" style="display:flex;gap:8px;justify-content:center">
-<input name="otp" maxlength="6" placeholder="123456" required style="padding:16px;font-size:24px;text-align:center;letter-spacing:8px;width:180px;border-radius:10px;background:#222;color:white;border:1px solid #333">
-</form><br>
-<form method="POST" action="/verify_otp"><button type="submit" style="width:100%;padding:16px;font-size:18px">Verify ➤</button></form>
-<br><p><a href="/register">Resend Code</a> • <a href="/login">Back to Login</a></p>
+<div style="font-size:60px">📩</div><h2>Verify OTP</h2>
+<p style="color:#aaa">We sent a 6-digit code to<br><b style="color:white">{{ email or 'your email' }}</b><br>Expires in <b id="timer">{{ remaining }}s</b> (10 mins) • One-time use only</p>
+{% if error %}<p style="background:#ef4444;padding:10px;border-radius:10px">{{ error }}</p>{% endif %}
+{% if success %}<p style="background:#22c55e;padding:10px;border-radius:10px">{{ success }}</p>{% endif %}
+{% if debug_code %}<p style="background:#f59e0b;color:black;padding:10px;border-radius:10px">⚠️ Email not configured in Render - TEST CODE: <b>{{ debug_code }}</b><br><span style="font-size:12px">Add EMAIL_USER + EMAIL_PASS in Render to send real email</span></p>{% endif %}
+<form method="POST" action="/verify_otp" style="display:flex;flex-direction:column;gap:12px">
+<input name="otp" maxlength="6" placeholder="Enter 6-digit code" required style="padding:16px;font-size:24px;text-align:center;letter-spacing:8px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<button type="submit" style="padding:16px;font-size:18px">Verify Code ➤</button>
+</form>
+<form method="POST" action="/verify_otp" style="margin-top:10px">
+<input type="hidden" name="action" value="resend">
+<button type="submit" style="background:#444;width:100%">↻ Resend New Code (Old code dies)</button>
+</form>
+<p><a href="/login">← Back to Login</a></p>
 </div>
+<script>
+let t={{ remaining or 0 }};let el=document.getElementById('timer');let iv=setInterval(()=>{if(t>0){t--;let m=Math.floor(t/60);let s=t%60;el.innerText=m+':'+String(s).padStart(2,'0')}else{el.innerText='EXPIRED - Resend';clearInterval(iv)}},1000);
+</script>
 {% endblock %}
