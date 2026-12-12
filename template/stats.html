@@ -1,0 +1,20 @@
+{% extends "layout.html" %}{% block content %}
+<div style="background:#0b0b2a;min-height:100vh;margin:-10px;padding:15px;text-align:center;color:white">
+<div style="display:flex;justify-content:space-between;align-items:center;max-width:420px;margin:0 auto"><h2>Statistics</h2><a href="/games" style="background:#2a2a5a;padding:8px 16px;border-radius:20px;color:#60a5fa">Done</a></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px;margin:15px auto">
+<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">🎮</div><div id="gamesPlayed" style="font-size:32px;font-weight:bold">0</div><div style="font-size:11px;color:#aaa">GAMES PLAYED</div></div>
+<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">⭐</div><div id="totalScore" style="font-size:32px;font-weight:bold">0</div><div style="font-size:11px;color:#aaa">TOTAL SCORE</div></div>
+<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">🍎</div><div id="foodEaten" style="font-size:32px;font-weight:bold">0</div><div style="font-size:11px;color:#aaa">FOOD EATEN</div></div>
+<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">🔥</div><div id="bestCombo" style="font-size:32px;font-weight:bold">0x</div><div style="font-size:11px;color:#aaa">BEST COMBO</div></div>
+<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">🏆</div><div id="highScore" style="font-size:32px;font-weight:bold">0</div><div style="font-size:11px;color:#aaa">HIGH SCORE</div></div>
+<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">⏱️</div><div id="playTime" style="font-size:32px;font-weight:bold">0m</div><div style="font-size:11px;color:#aaa">PLAY TIME</div></div>
+</div>
+<div style="background:#2a1a5a;padding:20px;border-radius:18px;max-width:420px;margin:0 auto"><div style="font-size:11px;color:#aaa">AVERAGE SCORE</div><div id="avgScore" style="font-size:48px;font-weight:bold;color:#22d3ee">0.0</div></div><br>
+<div style="background:#111;padding:15px;border-radius:15px;max-width:420px;margin:0 auto;text-align:left"><h3>📊 Per Game High Scores</h3><p>🐍 Snake: <b id="hsSnake">0</b></p><p>♟️ Chess: <b id="hsChess">0</b></p><p>🎲 Ludo: <b id="hsLudo">0</b></p><p>✂️ RPS: <b id="hsRps">0</b></p><p>🃏 Whot: <b id="hsWhot">0</b></p></div><br>
+<button onclick="resetStats()" style="background:#ef4444;width:100%;max-width:420px">🗑️ Reset All Stats</button><br><br><a href="/games" style="color:#60a5fa">← Back to Games</a></div>
+<script>
+function loadStats(){let s=JSON.parse(localStorage.getItem('proai_stats')||'{"played":0,"total":0,"food":0,"combo":0,"high":0,"time":0}');document.getElementById('gamesPlayed').innerText=s.played;document.getElementById('totalScore').innerText=s.total;document.getElementById('foodEaten').innerText=s.food;document.getElementById('bestCombo').innerText=s.combo+'x';document.getElementById('highScore').innerText=s.high;document.getElementById('playTime').innerText=Math.floor(s.time/60)+'m';document.getElementById('avgScore').innerText=s.played>0?(s.total/s.played).toFixed(1):'0.0';let keys=Object.keys(localStorage);let find=(n)=>{let k=keys.find(k=>k.includes(n));return k?localStorage.getItem(k):'0'};document.getElementById('hsSnake').innerText=find('snake');document.getElementById('hsChess').innerText=find('chess');document.getElementById('hsLudo').innerText=find('ludo');document.getElementById('hsRps').innerText=find('rps');document.getElementById('hsWhot').innerText=find('whot');}
+function resetStats(){if(confirm('Reset all stats?')){localStorage.removeItem('proai_stats');loadStats();}}
+loadStats();
+</script>
+{% endblock %}
