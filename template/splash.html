@@ -1,1 +1,11 @@
-{% extends "layout.html" %}{% block content %}<div class="center"><img src="/static/logo.png" style="width:90px;height:90px;border-radius:20px;object-fit:cover"><h2>Pro AI</h2><p style="color:#8696a0">Your AI Companion</p><button onclick="location.href='/login'" style="width:100%">Get Started</button><button onclick="location.href='/register'" style="width:100%;background:#54656f;margin-top:8px">Create Account</button></div>{% endblock %}
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Pro AI</title>
+<style>body{background:#0f0f0f;color:white;font-family:Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center}.logo{font-size:80px;animation:pulse 1.5s infinite}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}.btn{background:#22c55e;color:white;padding:16px 40px;border-radius:25px;font-size:20px;font-weight:bold;text-decoration:none;margin-top:20px;display:block}.btn2{background:#222;color:white;padding:14px 40px;border-radius:25px;font-size:16px;text-decoration:none;margin-top:10px;display:block}</style>
+</head><body>
+<div class="logo">🤖</div><h1 style="font-size:40px;margin:5px">Pro AI</h1><p style="color:#aaa">Your Naija Assistant + Games Hub<br>Made by Victor</p>
+<a class="btn" href="/index">🚀 Get Started</a>
+<a class="btn2" href="/login">Login</a>
+<a class="btn2" href="/register">Create Account</a>
+<p style="color:#555;font-size:12px;margin-top:30px">© 2026 Pro AI</p>
+<script>setTimeout(()=>{if(!sessionStorage.getItem('seenSplash')){sessionStorage.setItem('seenSplash','1');}},1000)</script>
+</body></html>
