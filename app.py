@@ -56,7 +56,6 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated
 
-# --- PHONE TIME: Use user's timezone from phone, never server time, never Lagos hardcode ---
 def get_user_now(user_timezone):
     try:
         if user_timezone:
@@ -112,7 +111,6 @@ def check_otp(entered):
     session.modified = True
     return True, "Verified!"
 
-# --- AI BRAIN - PLAIN AMERICAN ENGLISH ONLY, USES PHONE TIME ---
 def get_offline_reply(msg, user_timezone="UTC"):
     now = get_user_now(user_timezone)
     m = msg.lower().strip()
@@ -228,12 +226,14 @@ def clear_chat():
     session.pop('messages',None)
     return redirect('/chat')
 
-# --- LOGIN FIXED: Tells you EXACTLY why it failed, no more silent loop ---
+# --- EDITED: Keeps email typed after error, so login.html value="{{ email }}" works ---
 @app.route('/login', methods=['GET','POST'])
 def login():
     error=None; show_register=False; show_forgot=False
+    typed_email = ''
     if request.method=='POST':
-        email=request.form.get('email','').strip().lower()
+        typed_email = request.form.get('email','').strip().lower()
+        email = typed_email
         pwd=request.form.get('password','')
         if not is_valid_email(email):
             error="That email is not valid. Example: you@example.com"
@@ -246,15 +246,17 @@ def login():
         else:
             session['user']=USERS[email]['name']; session['user_email']=email
             return redirect('/index')
-    return render_template('login.html', error=error, show_register=show_register, show_forgot=show_forgot)
+    return render_template('login.html', error=error, show_register=show_register, show_forgot=show_forgot, email=typed_email)
 
-# --- REGISTER FIXED: Tells you if email already exists ---
+# --- EDITED: Keeps name + email typed after error, so register.html value="{{ name }}" / "{{ email }}" works ---
 @app.route('/register', methods=['GET','POST'])
 def register():
     error=None; show_login=False
+    typed_name=''; typed_email=''
     if request.method=='POST':
-        name=request.form.get('name','').strip()
-        email=request.form.get('email','').strip().lower()
+        typed_name=request.form.get('name','').strip()
+        typed_email=request.form.get('email','').strip().lower()
+        name=typed_name; email=typed_email
         pwd=request.form.get('password','')
         if not is_valid_email(email):
             error="That email is not valid. Check it - e.g. you@example.com"
@@ -265,7 +267,7 @@ def register():
             session['pending_name']=name; session['pending_email']=email; session['pending_password']=pwd
             create_otp(email, "Registration")
             return redirect('/verify_otp')
-    return render_template('register.html', error=error, show_login=show_login)
+    return render_template('register.html', error=error, show_login=show_login, name=typed_name, email=typed_email)
 
 @app.route('/verify_otp', methods=['GET','POST'])
 def verify_otp():
