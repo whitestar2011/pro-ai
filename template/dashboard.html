@@ -6,42 +6,98 @@
 .kebab-btn{background:#222;border:none;color:white;font-size:22px;width:42px;height:42px;border-radius:50%;cursor:pointer}
 .kebab-menu{display:none;position:absolute;right:0;top:48px;background:#fff;color:#111;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);width:200px;z-index:999;overflow:hidden}
 .kebab-menu a{display:block;padding:12px 16px;color:#111;text-decoration:none;border-bottom:1px solid #eee;font-size:15px}
+.kebab-menu a:last-child{border-bottom:none}
+.kebab-menu a:hover{background:#f3f4f6}
 .btn{display:block;text-align:center;padding:16px;border-radius:15px;font-weight:bold;text-decoration:none;margin:10px 0;font-size:17px}
 .btn-green{background:#22c55e;color:white}.btn-blue{background:#2563eb;color:white}.btn-purple{background:#7c3aed;color:white}.btn-orange{background:#f59e0b;color:#111}
 .card{background:#1a1a1a;border-radius:15px;padding:16px;margin-top:16px}
 </style>
+
 <div class="top-bar">
   <div style="display:flex;align-items:center;gap:10px">
     <img src="/static/logo.png" style="width:42px;height:42px;border-radius:10px;object-fit:cover" onerror="this.style.display='none'">
     <b style="font-size:22px">Pro AI</b>
   </div>
+  <!-- KEBAB MENU - ONLY ON THIS DASHBOARD, NOWHERE ELSE -->
   <div class="kebab">
     <button class="kebab-btn" id="kebabBtn">⋮</button>
     <div class="kebab-menu" id="kebabMenu">
-      <a href="/index">Home</a><a href="/chat">Chat</a><a href="/games">Games</a><a href="/features">Features</a><a href="/stats">Statistics</a><a href="/dashboard">Dashboard</a><a href="/profile">Profile</a><a href="/settings">Settings</a><a href="/logout">Logout</a>
+      <a href="/index">Home</a>
+      <a href="/chat">Chat</a>
+      <a href="/games">Games</a>
+      <a href="/features">Features</a>
+      <a href="/stats">Statistics</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/profile">Profile</a>
+      <a href="/settings">Settings</a>
+      <a href="/logout">Logout</a>
     </div>
   </div>
 </div>
+
+<!-- USER NAME - NOT Victor, uses name from registration or new name from Profile -->
 <h2 style="text-align:center;font-weight:normal;color:#ccc;margin:16px 0 4px">Hello {{ user }}!</h2>
 <p style="text-align:center;color:#aaa;margin:0">Your Personal Assistant and Games Hub</p>
+
+<!-- QUICK STATS - Wins / Losses on Home -->
+<div style="display:flex;gap:10px;margin:14px 0">
+  <div style="flex:1;background:#1a1a1a;padding:12px;border-radius:12px;text-align:center"><div style="font-size:22px">🏆</div><b id="homeWins">0</b><br><small style="color:#aaa">WINS</small></div>
+  <div style="flex:1;background:#1a1a1a;padding:12px;border-radius:12px;text-align:center"><div style="font-size:22px">❌</div><b id="homeLosses">0</b><br><small style="color:#aaa">LOSSES</small></div>
+  <div style="flex:1;background:#1a1a1a;padding:12px;border-radius:12px;text-align:center"><div style="font-size:22px">🎲</div><b id="homeLudo">—</b><br><small style="color:#aaa">LUDO RANK</small></div>
+</div>
+
 <a class="btn btn-green" href="/chat">Chat with Pro AI</a>
 <a class="btn btn-blue" href="/games">Play 16 Games</a>
 <a class="btn btn-purple" href="/stats">View Statistics</a>
 <a class="btn btn-orange" href="/features">Features</a>
+
 <div class="card">
   <h3 style="margin:0 0 12px">Popular Games</h3>
   {% for g in games[:6] %}
   <a href="/games/{{ g.id }}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #333;color:white">
     <span style="font-size:24px">{{ g.emoji }}</span>
-    <span style="flex:1"><b>{{ g.name }}</b><br><small style="color:#aaa">{{ g.desc }}</small></span><span>›</span>
+    <span style="flex:1"><b>{{ g.name }}</b><br><small style="color:#aaa">{{ g.desc }}</small><br><span id="badge-{{ g.id }}" style="font-size:12px"></span></span>
+    <span>›</span>
   </a>
   {% endfor %}
   <a href="/games" style="display:block;text-align:center;padding:12px 0 4px">View All Games →</a>
 </div>
+
 <script>
 let kebabOpen=false;
 const kebabBtn=document.getElementById('kebabBtn'), kebabMenu=document.getElementById('kebabMenu');
-kebabBtn.addEventListener('click', (e)=>{ e.stopPropagation(); kebabOpen=!kebabOpen; kebabMenu.style.display=kebabOpen?'block':'none'; });
-document.addEventListener('click', (e)=>{ if(kebabOpen && !kebabMenu.contains(e.target) && e.target!==kebabBtn){ kebabOpen=false; kebabMenu.style.display='none'; } });
+kebabBtn.addEventListener('click', (e)=>{
+  e.stopPropagation();
+  kebabOpen=!kebabOpen;
+  kebabMenu.style.display=kebabOpen?'block':'none';
+});
+document.addEventListener('click', (e)=>{
+  if(kebabOpen && !kebabMenu.contains(e.target) && e.target!==kebabBtn){
+    kebabOpen=false; kebabMenu.style.display='none';
+  }
+});
+// WIN / LOSE badges on Home - same system as Games page
+let results = JSON.parse(localStorage.getItem('gameResults')||'{}');
+let ludoRanks = JSON.parse(localStorage.getItem('ludoRanks')||'[]');
+let totalW=0, totalL=0;
+Object.values(results).forEach(r=>{ totalW+=r.wins||0; totalL+=r.losses||0; });
+document.getElementById('homeWins').textContent=totalW;
+document.getElementById('homeLosses').textContent=totalL;
+if(ludoRanks.length>0){
+  let last=ludoRanks[ludoRanks.length-1];
+  document.getElementById('homeLudo').textContent=last.rank+' - '+last.player;
+}
+document.querySelectorAll('[id^="badge-"]').forEach(el=>{
+  let id = el.id.replace('badge-','');
+  if(id==='ludo'){
+    if(ludoRanks.length>0){ let last=ludoRanks[ludoRanks.length-1]; el.innerHTML='<span style="background:#eab308;color:#111;padding:2px 8px;border-radius:20px;font-weight:bold">🏅 '+last.rank+'</span>'; }
+    else el.innerHTML='<span style="color:#888">— Not played</span>';
+    return;
+  }
+  let r = results[id];
+  if(!r || !r.last) el.innerHTML='<span style="color:#888">— Not played</span>';
+  else if(r.last==='WIN') el.innerHTML='<span style="background:#22c55e;color:white;padding:2px 8px;border-radius:20px;font-weight:bold">🏆 WIN</span>';
+  else el.innerHTML='<span style="background:#ef4444;color:white;padding:2px 8px;border-radius:20px;font-weight:bold">❌ LOSE</span>';
+});
 </script>
 {% endblock %}
