@@ -8,9 +8,25 @@
 {% for g in games %}
 <a href="/games/{{ g.id }}" style="display:flex;align-items:center;gap:12px;background:#1a1a1a;padding:14px;border-radius:12px;margin:8px 0;color:white;text-decoration:none">
   <span style="font-size:28px">{{ g.emoji }}</span>
-  <span style="flex:1"><b style="font-size:18px">{{ g.name }}</b><br><small style="color:#aaa">{{ g.desc }}</small></span>
+  <span style="flex:1"><b style="font-size:18px">{{ g.name }}</b><br><small style="color:#aaa">{{ g.desc }}</small><br><span id="badge-{{ g.id }}" style="font-size:12px"></span></span>
   <span style="color:#22c55e">▶</span>
 </a>
 {% endfor %}
 <a href="/dashboard" style="display:block;text-align:center;color:#4ade80;margin:16px 0">← Back to Dashboard</a>
+<script>
+let results = JSON.parse(localStorage.getItem('gameResults')||'{}');
+let ludoRanks = JSON.parse(localStorage.getItem('ludoRanks')||'[]');
+document.querySelectorAll('[id^="badge-"]').forEach(el=>{
+  let id = el.id.replace('badge-','');
+  if(id==='ludo'){
+    if(ludoRanks.length>0){ let last=ludoRanks[ludoRanks.length-1]; el.innerHTML='<span style="background:#eab308;color:#111;padding:2px 8px;border-radius:20px;font-weight:bold">🏅 Rank: '+last.rank+' - '+last.player+'</span>'; }
+    else el.innerHTML='<span style="color:#888">— Not played</span>';
+    return;
+  }
+  let r = results[id];
+  if(!r || !r.last) el.innerHTML='<span style="color:#888">— Not played</span>';
+  else if(r.last==='WIN') el.innerHTML='<span style="background:#22c55e;color:white;padding:2px 8px;border-radius:20px;font-weight:bold">🏆 WIN</span> <span style="color:#aaa">W:'+r.wins+' L:'+r.losses+'</span>';
+  else el.innerHTML='<span style="background:#ef4444;color:white;padding:2px 8px;border-radius:20px;font-weight:bold">❌ LOSE</span> <span style="color:#aaa">W:'+r.wins+' L:'+r.losses+'</span>';
+});
+</script>
 {% endblock %}
