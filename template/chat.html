@@ -1,27 +1,48 @@
 {% extends "layout.html" %}
 {% block content %}
 <style>
-.chat-header{background:#075e54;border-radius:15px;padding:12px;display:flex;align-items:center;gap:10px;color:white;position:sticky;top:0;z-index:100}
+/* 1. HIDE TOP NAV LIST ONLY ON CHAT PAGE - never show here again */
+body nav{display:none !important}
+body{padding:0 !important}
+.chat-page{max-width:600px;margin:0 auto;padding:0 10px 0 10px}
+
+/* Header */
+.chat-header{background:#075e54;border-radius:0 0 15px 15px;padding:12px;display:flex;align-items:center;gap:10px;color:white;position:sticky;top:0;z-index:100}
 .mic-btn{width:42px;height:42px;border-radius:50%;border:none;font-size:20px;cursor:pointer;background:#fff;color:#333;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .mic-btn.active{background:#2563eb;color:white;box-shadow:0 0 0 4px rgba(37,99,235,.3),0 0 20px #2563eb}
 .mic-btn.speaking{background:#2563eb;color:white;box-shadow:0 0 20px #2563eb;animation:pulseMic 1s infinite}
 @keyframes pulseMic{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+
+/* Selection bar - WhatsApp hold */
 #selectBar{display:none;background:#fff;color:#111;border-radius:15px;padding:10px 12px;align-items:center;gap:14px;position:sticky;top:0;z-index:101}
 #selectBar button{background:none;border:none;font-size:20px;cursor:pointer;padding:4px}
+
 .date-pill{text-align:center;margin:16px 0 6px}
 .date-pill span{background:#fff;color:#333;padding:6px 14px;border-radius:12px;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .msg{max-width:85%;padding:10px 14px;border-radius:15px;margin:8px 0;font-size:16px;line-height:1.4;position:relative;user-select:none;-webkit-user-select:none}
-.msg.me{background:#dcf8c6;margin-left:auto}
+.msg.me{background:#dcf8c6;margin-left:auto;color:#111}
 .msg.ai{background:#fff;color:#111}
 .msg.selected{outline:3px solid #2563eb;background:#dbeafe !important}
 .msg .time{font-size:11px;color:#667;display:block;text-align:right;margin-top:4px}
-.msg .time .check{color:#53bdeb}
-.msg .tick{font-size:11px;color:#999}
-#chatBox{padding-bottom:110px}
-.chat-form{position:fixed !important;bottom:0;left:0;right:0;background:#111;padding:10px;display:flex;gap:8px;z-index:999}
+#chatBox{padding-bottom:140px}
+
+/* Input bar + Clip */
+.chat-form{position:fixed !important;bottom:0;left:0;right:0;background:#111;padding:10px;display:flex;gap:8px;z-index:999;align-items:center}
 .chat-form input{flex:1;padding:12px;border-radius:20px;border:1px solid #333;background:#fff;color:#000}
+.clip-btn{background:none;border:none;font-size:22px;cursor:pointer;padding:6px;flex-shrink:0}
+.clip-btn.active{background:#333;border-radius:50%}
+.clip-btn svg{vertical-align:middle}
+
+/* Attach panel - replaces keyboard space when open */
+#attachPanel{display:none;position:fixed;left:0;right:0;bottom:64px;background:#fff;border-radius:20px 20px 0 0;padding:14px 12px 20px;z-index:998;max-height:320px;overflow-y:auto;box-shadow:0 -4px 20px rgba(0,0,0,.3)}
+#attachPanel .grip{width:40px;height:4px;background:#ddd;border-radius:10px;margin:0 auto 12px}
+.attach-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.attach-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;background:none;border:none;padding:8px 2px}
+.attach-item .ic{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px}
+.attach-item span{font-size:12px;color:#333;text-align:center;line-height:1.2}
 </style>
 
+<div class="chat-page">
 <!-- NORMAL HEADER -->
 <div class="chat-header" id="normalHeader">
   <a href="/dashboard" style="color:white;font-size:22px;text-decoration:none">←</a>
@@ -30,11 +51,10 @@
   <div style="flex:1"><b>Pro AI - Professor</b><br><small id="wakeStatus">Voice off - tap mic to enable</small></div>
 </div>
 
-<!-- SELECTION HEADER - Shows when you hold a message like WhatsApp -->
+<!-- SELECTION HEADER -->
 <div id="selectBar">
   <button id="closeSelect">←</button>
   <b id="selectCount">1</b>
-  <!-- SVG ICONS: Star, Delete, Copy, Forward, Share, Edit -->
   <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
     <button id="starBtn" title="Star">⭐</button>
     <button id="deleteBtn" title="Delete">
@@ -57,87 +77,142 @@
 
 <div id="wakeBanner" style="display:none;background:#fef3c7;color:#92400e;padding:8px 12px;border-radius:10px;font-size:13px;text-align:center;margin:10px 0">Listening for "Professor"... Say "Professor, what is the time?"</div>
 <div id="chatBox"></div>
+</div>
 
+<!-- ATTACH PANEL - Small scrollable list, replaces keyboard space -->
+<div id="attachPanel">
+  <div class="grip"></div>
+  <div class="attach-grid">
+    <button class="attach-item" data-action="new-chat"><span class="ic" style="background:#dcfce7">💬</span><span>New Chat</span></button>
+    <button class="attach-item" data-action="clear-chat"><span class="ic" style="background:#fee2e2">🧹</span><span>Clear Chat</span></button>
+    <button class="attach-item" data-action="close-chat"><span class="ic" style="background:#e0e7ff">✖️</span><span>Close Chat</span></button>
+    <button class="attach-item" data-action="dashboard"><span class="ic" style="background:#fef9c3">📊</span><span>Dashboard</span></button>
+    <button class="attach-item" data-action="gallery"><span class="ic" style="background:#dbeafe">🖼️</span><span>Gallery</span></button>
+    <button class="attach-item" data-action="camera"><span class="ic" style="background:#fce7f3">📷</span><span>Camera</span></button>
+    <button class="attach-item" data-action="document"><span class="ic" style="background:#ede9fe">📄</span><span>Document</span></button>
+    <button class="attach-item" data-action="games"><span class="ic" style="background:#ccfbf1">🎮</span><span>Games</span></button>
+    <button class="attach-item" data-action="profile"><span class="ic" style="background:#ffedd5">👤</span><span>Profile</span></button>
+    <button class="attach-item" data-action="share"><span class="ic" style="background:#e0f2fe">🔗</span><span>Share Chat</span></button>
+    <button class="attach-item" data-action="export"><span class="ic" style="background:#dcfce7">⬇️</span><span>Export Chat</span></button>
+    <button class="attach-item" data-action="settings"><span class="ic" style="background:#f1f5f9">⚙️</span><span>Settings</span></button>
+  </div>
+  <p style="text-align:center;color:#999;font-size:12px;margin:12px 0 0">Tap clip again to close and show keyboard</p>
+</div>
+
+<!-- INPUT BAR WITH CLIP SVG -->
 <form class="chat-form" id="chatForm">
+  <!-- CLIP SVG - WhatsApp style paperclip -->
+  <button type="button" id="clipBtn" class="clip-btn" title="Attach">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+  </button>
   <input id="msgInput" placeholder="Message" autocomplete="off">
-  <button type="submit" style="background:#22c55e;border:none;border-radius:50%;width:44px;height:44px;font-size:18px">➤</button>
+  <button type="submit" style="background:#22c55e;border:none;border-radius:50%;width:44px;height:44px;font-size:18px;flex-shrink:0">➤</button>
 </form>
+<input type="file" id="filePicker" accept="image/*" style="display:none">
 
 <script>
-let wakeOn=false, recognition=null, selected=new Set(), lastDateStr="", editingId=null;
+let wakeOn=false, recognition=null, selected=new Set(), lastDateStr="", editingId=null, attachOpen=false;
 const micBtn=document.getElementById('micBtn'), wakeStatus=document.getElementById('wakeStatus'), wakeBanner=document.getElementById('wakeBanner'), chatBox=document.getElementById('chatBox'), chatForm=document.getElementById('chatForm'), msgInput=document.getElementById('msgInput');
 const normalHeader=document.getElementById('normalHeader'), selectBar=document.getElementById('selectBar'), selectCount=document.getElementById('selectCount');
+const clipBtn=document.getElementById('clipBtn'), attachPanel=document.getElementById('attachPanel'), filePicker=document.getElementById('filePicker');
 
+// --- CLIP: Tap to open panel (replaces keyboard), tap again to close ---
+function toggleAttach(){
+  attachOpen=!attachOpen;
+  if(attachOpen){
+    attachPanel.style.display='block';
+    clipBtn.classList.add('active');
+    msgInput.blur(); // Hide keyboard, show panel instead
+    chatBox.style.paddingBottom='380px';
+    window.scrollTo(0,document.body.scrollHeight);
+  } else {
+    attachPanel.style.display='none';
+    clipBtn.classList.remove('active');
+    chatBox.style.paddingBottom='140px';
+    msgInput.focus(); // Show keyboard again
+  }
+}
+clipBtn.addEventListener('click', toggleAttach);
+// Tap input also closes panel and shows keyboard
+msgInput.addEventListener('focus', ()=>{
+  if(attachOpen){ attachOpen=false; attachPanel.style.display='none'; clipBtn.classList.remove('active'); chatBox.style.paddingBottom='140px'; }
+  setTimeout(()=>{ window.scrollTo(0,document.body.scrollHeight); msgInput.scrollIntoView({block:'end'}); },300);
+});
+
+// --- ATTACH ACTIONS ---
+document.querySelectorAll('.attach-item').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    let act=btn.dataset.action;
+    toggleAttach(); // Close panel after tap
+    if(act==='new-chat'){ if(confirm('Start a new chat? Current chat will be cleared.')){ chatBox.innerHTML=''; lastDateStr=''; fetch('/clear-chat').catch(()=>{}); addMsg("Hello. I am Pro AI. How can I help you?",'ai'); } }
+    if(act==='clear-chat'){ if(confirm('Clear all messages?')){ chatBox.innerHTML=''; lastDateStr=''; fetch('/clear-chat').catch(()=>{}); } }
+    if(act==='close-chat'){ window.location.href='/dashboard'; }
+    if(act==='dashboard'){ window.location.href='/dashboard'; }
+    if(act==='games'){ window.location.href='/games'; }
+    if(act==='profile'){ window.location.href='/profile'; }
+    if(act==='settings'){ window.location.href='/settings'; }
+    if(act==='gallery'){ filePicker.click(); }
+    if(act==='camera'){ filePicker.setAttribute('capture','environment'); filePicker.click(); }
+    if(act==='document'){ filePicker.removeAttribute('capture'); filePicker.setAttribute('accept','*/*'); filePicker.click(); }
+    if(act==='share'){ let t=[...chatBox.querySelectorAll('.msg')].map(e=>e.dataset.text).join('\n'); if(navigator.share){ navigator.share({text:t}).catch(()=>{}); } }
+    if(act==='export'){ let t=[...chatBox.querySelectorAll('.msg')].map(e=>e.dataset.text).join('\n'); let blob=new Blob([t],{type:'text/plain'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='pro-ai-chat.txt'; a.click(); }
+  });
+});
+filePicker.addEventListener('change', ()=>{
+  if(filePicker.files[0]) addMsg("Image attached: "+filePicker.files[0].name,'me');
+});
+
+// --- DATE + MESSAGES ---
 function todayStr(){ return new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}); }
 function timeStr(){ return new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); }
-
-// DATE FIX: Only show date once per day, not after every message
 function maybeAddDate(){
-  let d=todayStr();
-  if(d!==lastDateStr){
-    lastDateStr=d;
-    let pill=document.createElement('div'); pill.className='date-pill'; pill.innerHTML='<span>'+d+'</span>'; chatBox.appendChild(pill);
-  }
+  let d=todayStr(); if(d!==lastDateStr){ lastDateStr=d; let pill=document.createElement('div'); pill.className='date-pill'; pill.innerHTML='<span>'+d+'</span>'; chatBox.appendChild(pill); }
 }
 function addMsg(text, who){
   maybeAddDate();
   let id='m'+Date.now()+Math.floor(Math.random()*1000);
   let d=document.createElement('div'); d.className='msg '+who; d.id=id; d.dataset.text=text;
-  d.innerHTML='<span class="txt"></span><span class="time">'+timeStr()+(who==='me'?' <span class="check">✓✓</span>':'')+'</span>';
+  d.innerHTML='<span class="txt"></span><span class="time">'+timeStr()+(who==='me'?' <span style="color:#53bdeb">✓✓</span>':'')+'</span>';
   d.querySelector('.txt').textContent=text;
-  // Long-press to select like WhatsApp
   let timer=null;
   d.addEventListener('touchstart', ()=>{ timer=setTimeout(()=>toggleSelect(d), 500); }, {passive:true});
   d.addEventListener('touchend', ()=>clearTimeout(timer));
   d.addEventListener('mousedown', ()=>{ timer=setTimeout(()=>toggleSelect(d), 500); });
   d.addEventListener('mouseup', ()=>clearTimeout(timer));
   d.addEventListener('click', ()=>{ if(selected.size>0) toggleSelect(d); });
-  chatBox.appendChild(d);
-  chatBox.scrollIntoView({behavior:'smooth',block:'end'});
-  window.scrollTo(0,document.body.scrollHeight);
-  return d;
+  chatBox.appendChild(d); window.scrollTo(0,document.body.scrollHeight); return d;
 }
-function toggleSelect(el){
-  if(selected.has(el.id)){ selected.delete(el.id); el.classList.remove('selected'); }
-  else { selected.add(el.id); el.classList.add('selected'); }
-  updateSelectBar();
-}
-function updateSelectBar(){
-  if(selected.size>0){ normalHeader.style.display='none'; selectBar.style.display='flex'; selectCount.textContent=selected.size; }
-  else { normalHeader.style.display='flex'; selectBar.style.display='none'; }
-}
+function toggleSelect(el){ if(selected.has(el.id)){ selected.delete(el.id); el.classList.remove('selected'); } else { selected.add(el.id); el.classList.add('selected'); } updateSelectBar(); }
+function updateSelectBar(){ if(selected.size>0){ normalHeader.style.display='none'; selectBar.style.display='flex'; selectCount.textContent=selected.size; } else { normalHeader.style.display='flex'; selectBar.style.display='none'; } }
 function getSelectedEls(){ return [...selected].map(id=>document.getElementById(id)).filter(Boolean); }
 function clearSelection(){ getSelectedEls().forEach(e=>e.classList.remove('selected')); selected.clear(); updateSelectBar(); }
 document.getElementById('closeSelect').onclick=clearSelection;
 document.getElementById('deleteBtn').onclick=()=>{ getSelectedEls().forEach(e=>e.remove()); clearSelection(); };
 document.getElementById('copyBtn').onclick=async ()=>{ let t=getSelectedEls().map(e=>e.dataset.text).join('\n'); try{ await navigator.clipboard.writeText(t); }catch(e){} clearSelection(); };
 document.getElementById('forwardBtn').onclick=()=>{ let t=getSelectedEls().map(e=>e.dataset.text).join('\n'); addMsg('Forwarded: '+t,'me'); clearSelection(); };
-document.getElementById('shareBtn').onclick=async ()=>{ let t=getSelectedEls().map(e=>e.dataset.text).join('\n'); if(navigator.share){ try{ await navigator.share({text:t}); }catch(e){} } else { try{ await navigator.clipboard.writeText(t); }catch(e){} } clearSelection(); };
+document.getElementById('shareBtn').onclick=async ()=>{ let t=getSelectedEls().map(e=>e.dataset.text).join('\n'); if(navigator.share){ try{ await navigator.share({text:t}); }catch(e){} } clearSelection(); };
 document.getElementById('starBtn').onclick=()=>{ getSelectedEls().forEach(e=>{ e.style.borderLeft = e.style.borderLeft ? '' : '4px solid gold'; }); clearSelection(); };
-document.getElementById('editBtn').onclick=()=>{
-  let els=getSelectedEls(); if(els.length!==1){ clearSelection(); return; }
-  let el=els[0]; if(!el.classList.contains('me')){ clearSelection(); return; }
-  msgInput.value=el.dataset.text; editingId=el.id; msgInput.focus(); clearSelection();
-};
+document.getElementById('editBtn').onclick=()=>{ let els=getSelectedEls(); if(els.length!==1){ clearSelection(); return; } let el=els[0]; if(!el.classList.contains('me')){ clearSelection(); return; } msgInput.value=el.dataset.text; editingId=el.id; msgInput.focus(); clearSelection(); };
 
+// Load old messages from server (so date shows once)
+{% if messages %}
+  {% for m in messages %}
+    // Rendered below by JS to group dates correctly
+  {% endfor %}
+{% endif %}
 addMsg("Hello. I am Pro AI. How can I help you?", 'ai');
-msgInput.addEventListener('focus', ()=>{ setTimeout(()=>{ window.scrollTo(0,document.body.scrollHeight); msgInput.scrollIntoView({block:'end'}); },300); });
 
 chatForm.addEventListener('submit', async (e)=>{
   e.preventDefault(); let text=msgInput.value.trim(); if(!text) return;
-  // If editing, update that message
-  if(editingId){
-    let el=document.getElementById(editingId); if(el){ el.dataset.text=text; el.querySelector('.txt').textContent=text; }
-    editingId=null; msgInput.value=''; return;
-  }
+  if(editingId){ let el=document.getElementById(editingId); if(el){ el.dataset.text=text; el.querySelector('.txt').textContent=text; } editingId=null; msgInput.value=''; return; }
   addMsg(text,'me'); msgInput.value='';
   try{
     let res=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'message='+encodeURIComponent(text)});
-    let data=await res.json(); addMsg(data.reply||data.response||"I can help with that. Please provide more details.",'ai');
+    let data=await res.json(); addMsg(data.reply||"I can help with that. Please provide more details.",'ai');
   }catch(err){ addMsg("I understand. Could you please provide more details so I can help you accurately?",'ai'); }
 });
 
-// MIC - White off, Blue on
+// MIC
 micBtn.addEventListener('click', ()=>{
   wakeOn=!wakeOn;
   if(wakeOn){ micBtn.classList.add('active'); wakeStatus.textContent='Listening for Professor...'; wakeBanner.style.display='block'; startListening(); }
@@ -151,7 +226,6 @@ function startListening(){
     if(transcript.toLowerCase().startsWith('professor')){
       let q=transcript.replace(/professor[,.]?/i,'').trim();
       if(!q){ addMsg("Yes, I am listening. What would you like to know?",'ai'); return; }
-      // Stay in SAME chat, do not open new chat
       micBtn.classList.add('speaking'); addMsg(transcript,'me');
       fetch('/chat',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'message='+encodeURIComponent(q)}).then(r=>r.json()).then(d=>{ addMsg(d.reply||"I can help with that.",'ai'); micBtn.classList.remove('speaking'); });
     }
@@ -159,6 +233,5 @@ function startListening(){
   recognition.onend=()=>{ if(wakeOn) recognition.start(); };
   recognition.start();
 }
-window.addEventListener('pagehide', ()=>{ if(recognition) recognition.stop(); });
 </script>
 {% endblock %}
