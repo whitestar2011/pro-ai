@@ -6,7 +6,6 @@
   <h1 style="margin:6px 0">Welcome Back</h1>
   <p style="color:#aaa;margin:0 0 16px">Login to Pro AI</p>
 
-  <!-- THIS WAS MISSING - NOW YOU WILL SEE WHY IT FAILED -->
   {% if error %}
   <div style="background:#fee2e2;color:#991b1b;padding:14px;border-radius:12px;text-align:left;font-size:15px">
     <b>{{ error }}</b>
@@ -21,7 +20,7 @@
 
   <form method="POST" style="text-align:left;margin-top:12px">
     <label>Email</label>
-    <input class="field" name="email" type="email" placeholder="you@example.com" required>
+    <input class="field" name="email" type="email" placeholder="you@example.com" value="{{ email or '' }}" required>
     <label>Password</label>
     <input class="field" name="password" type="password" placeholder="Your password" required>
     <button style="width:100%;padding:16px;background:#22c55e;color:white;border:none;border-radius:12px;font-size:18px;font-weight:bold;margin-top:6px">Login ➤</button>
