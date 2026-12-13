@@ -2,25 +2,26 @@
 {% block content %}
 <style>
 body nav{display:none !important}
+body{padding-bottom:0 !important}
 .chat-header{background:#075e54;border-radius:0 0 15px 15px;padding:12px;display:flex;align-items:center;gap:10px;color:white;position:sticky;top:0;z-index:100}
-.mic-btn{width:42px;height:42px;border-radius:50%;border:none;cursor:pointer;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.mic-btn.active{background:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.3),0 0 20px #2563eb}
-.mic-btn.active svg{stroke:white}
-.mic-btn.speaking{background:#2563eb;box-shadow:0 0 20px #2563eb;animation:pulseMic 1s infinite}
-@keyframes pulseMic{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 #selectBar{display:none;background:#fff;color:#111;border-radius:15px;padding:10px 12px;align-items:center;gap:14px;position:sticky;top:0;z-index:101}
 #selectBar button{background:none;border:none;font-size:20px;cursor:pointer;padding:4px}
 .date-pill{text-align:center;margin:16px 0 6px}.date-pill span{background:#fff;color:#333;padding:6px 14px;border-radius:12px;font-size:13px}
-.msg{max-width:85%;padding:10px 14px;border-radius:15px;margin:8px 0;font-size:16px;line-height:1.4;user-select:none}
+.msg{max-width:85%;padding:10px 14px;border-radius:15px;margin:8px 0;font-size:16px;line-height:1.4;user-select:none;word-break:break-word}
 .msg.me{background:#dcf8c6;margin-left:auto;color:#111}.msg.ai{background:#fff;color:#111}
 .msg.selected{outline:3px solid #2563eb;background:#dbeafe !important}
 .msg .time{font-size:11px;color:#667;display:block;text-align:right;margin-top:4px}
-#chatBox{padding-bottom:140px}
-.chat-form{position:fixed !important;bottom:0;left:0;right:0;background:#111;padding:10px;display:flex;gap:8px;z-index:999;align-items:center}
-.chat-form input{flex:1;padding:12px;border-radius:20px;border:1px solid #333;background:#fff;color:#000}
-.clip-btn{background:none;border:none;cursor:pointer;padding:6px}
-.emoji-btn{background:none;border:none;font-size:22px;cursor:pointer;padding:6px}
-#emojiPicker{display:none;position:fixed;left:10px;right:10px;bottom:64px;background:#fff;border-radius:15px;padding:12px;z-index:998;box-shadow:0 -4px 20px rgba(0,0,0,.3)}
+.msg img{width:100%;border-radius:10px;display:block;margin-bottom:6px}
+#chatBox{padding-bottom:90px}
+/* FIXED INPUT: Uses dvh + safe area so it never stays hidden under browser bar */
+.chat-form{position:fixed !important;bottom:0;left:0;right:0;background:#111;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;z-index:999;align-items:center}
+.chat-form input{flex:1;padding:12px;border-radius:20px;border:1px solid #333;background:#fff;color:#000;min-width:0}
+.clip-btn,.emoji-btn,.mic-btn2{background:#222;border:none;border-radius:50%;width:42px;height:42px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px}
+.mic-btn2.active{background:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.3),0 0 20px #2563eb}
+.mic-btn2.active svg{stroke:white}
+.mic-btn2.speaking{background:#2563eb;box-shadow:0 0 20px #2563eb;animation:pulseMic 1s infinite}
+@keyframes pulseMic{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+#emojiPicker{display:none;position:fixed;left:10px;right:10px;bottom:70px;background:#fff;border-radius:15px;padding:12px;z-index:998}
 #emojiPicker span{font-size:26px;cursor:pointer;padding:6px;display:inline-block}
 #attachPanel{display:none;position:fixed;left:0;right:0;bottom:64px;background:#fff;border-radius:20px 20px 0 0;padding:14px 12px 20px;z-index:998;max-height:320px;overflow-y:auto}
 .attach-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -31,12 +32,10 @@ body nav{display:none !important}
 #infoModal .box{background:#fff;color:#111;border-radius:15px;padding:20px;max-width:400px;width:100%}
 </style>
 
+<!-- HEADER - NO MIC HERE ANYMORE -->
 <div class="chat-header" id="normalHeader">
   <a href="/dashboard" style="color:white;font-size:22px;text-decoration:none">←</a>
   <div style="font-size:32px">🤖</div>
-  <button id="micBtn" class="mic-btn" title="Voice - Professor">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-  </button>
   <div style="flex:1"><b>Pro AI - Professor</b><br><small id="wakeStatus">Voice off - tap mic to enable</small></div>
   <button id="infoBtn" style="background:none;border:none;color:white;font-size:20px;cursor:pointer">ℹ️</button>
 </div>
@@ -57,7 +56,6 @@ body nav{display:none !important}
 <div id="chatBox"></div>
 
 <div id="emojiPicker"><span>😀</span><span>😂</span><span>😍</span><span>👍</span><span>🙏</span><span>🔥</span><span>🎉</span><span>😢</span><span>😮</span><span>❤️</span><span>👋</span><span>✅</span><span>🚀</span><span>🎮</span><span>🤖</span><span>⭐</span></div>
-
 <div id="attachPanel"><div style="width:40px;height:4px;background:#ddd;border-radius:10px;margin:0 auto 12px"></div><div class="attach-grid">
   <button class="attach-item" data-action="new-chat"><span class="ic" style="background:#dcfce7">💬</span><span>New Chat</span></button>
   <button class="attach-item" data-action="clear-chat"><span class="ic" style="background:#fee2e2">🧹</span><span>Clear Chat</span></button>
@@ -71,44 +69,78 @@ body nav{display:none !important}
 
 <div id="infoModal"><div class="box">
   <h2 style="margin:0">How Professor Voice Works</h2>
-  <p><b>1. Tap the mic</b> (next to robot) — it turns blue when listening.</p>
-  <p><b>2. Say:</b> "Professor, what is the time?" — it answers in this same chat, it does not open a new chat.</p>
-  <p><b>3. Or tap mic and just ask:</b> Tap mic, then say your question directly.</p>
-  <p><b>4. To stop:</b> Tap mic again — it turns white.</p>
-  <p><b>5. To leave chat:</b> Tap ← to go to Dashboard. This ends the session.</p>
+  <p><b>1. Tap the mic</b> next to emoji — it turns blue when listening.</p>
+  <p><b>2. Say:</b> "Professor, what is the time?" — answers in same chat.</p>
+  <p><b>3. To stop:</b> Tap mic again — turns white.</p>
   <button id="closeInfo" style="width:100%;padding:14px;background:#22c55e;color:white;border:none;border-radius:10px;font-weight:bold">Got It</button>
 </div></div>
 
+<!-- INPUT BAR - CLIP | MESSAGE | EMOJI | SVG MIC | SEND -->
 <form class="chat-form" id="chatForm">
-  <button type="button" id="clipBtn" class="clip-btn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2" stroke-linecap="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+  <button type="button" id="clipBtn" class="clip-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2" stroke-linecap="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
   <input id="msgInput" placeholder="Message" autocomplete="off">
   <button type="button" id="emojiBtn" class="emoji-btn">😊</button>
+  <!-- SVG MIC - NEXT TO EMOJI AS YOU ASKED -->
+  <button type="button" id="micBtn" class="mic-btn2" title="Voice - Professor">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+  </button>
   <button type="submit" style="background:#22c55e;border:none;border-radius:50%;width:44px;height:44px;font-size:18px;flex-shrink:0">➤</button>
 </form>
 <input type="file" id="filePicker" accept="image/*" style="display:none">
+<input type="file" id="cameraPicker" accept="image/*" capture="environment" style="display:none">
 
 <script>
-// PHONE TIME: Get timezone from user's phone, works in any country
 function getPhoneTimezone(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone; }catch(e){ return 'UTC'; } }
 function getPhoneTime(){ return new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); }
-
 let wakeOn=false, recognition=null, selected=new Set(), lastDateStr="", editingId=null, attachOpen=false, emojiOpen=false;
 const micBtn=document.getElementById('micBtn'), wakeStatus=document.getElementById('wakeStatus'), wakeBanner=document.getElementById('wakeBanner'), chatBox=document.getElementById('chatBox'), chatForm=document.getElementById('chatForm'), msgInput=document.getElementById('msgInput');
 const normalHeader=document.getElementById('normalHeader'), selectBar=document.getElementById('selectBar'), selectCount=document.getElementById('selectCount');
-const clipBtn=document.getElementById('clipBtn'), attachPanel=document.getElementById('attachPanel'), filePicker=document.getElementById('filePicker'), emojiBtn=document.getElementById('emojiBtn'), emojiPicker=document.getElementById('emojiPicker'), infoModal=document.getElementById('infoModal');
+const clipBtn=document.getElementById('clipBtn'), attachPanel=document.getElementById('attachPanel'), filePicker=document.getElementById('filePicker'), cameraPicker=document.getElementById('cameraPicker'), emojiBtn=document.getElementById('emojiBtn'), emojiPicker=document.getElementById('emojiPicker'), infoModal=document.getElementById('infoModal');
+
+// FIX TYPING PANEL STUCK DOWN: Listen to visualViewport (keyboard)
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', ()=>{
+    let h = window.visualViewport.height;
+    let diff = window.innerHeight - h;
+    document.querySelector('.chat-form').style.bottom = diff > 0 ? diff+'px' : '0px';
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+}
+msgInput.addEventListener('focus', ()=>{ setTimeout(()=>{ window.scrollTo(0, document.body.scrollHeight); msgInput.scrollIntoView({block:'end'}); }, 300); });
 
 if(!localStorage.getItem('proai_info_seen')){ infoModal.style.display='flex'; }
 document.getElementById('infoBtn').onclick=()=>{ infoModal.style.display='flex'; };
 document.getElementById('closeInfo').onclick=()=>{ infoModal.style.display='none'; localStorage.setItem('proai_info_seen','1'); };
-
 emojiBtn.addEventListener('click', ()=>{ emojiOpen=!emojiOpen; emojiPicker.style.display=emojiOpen?'block':'none'; attachPanel.style.display='none'; attachOpen=false; });
 emojiPicker.querySelectorAll('span').forEach(s=>{ s.addEventListener('click', ()=>{ msgInput.value+=s.textContent; msgInput.focus(); }); });
-
 function toggleAttach(){ attachOpen=!attachOpen; attachPanel.style.display=attachOpen?'block':'none'; emojiPicker.style.display='none'; emojiOpen=false; if(attachOpen) msgInput.blur(); else msgInput.focus(); }
 clipBtn.addEventListener('click', toggleAttach);
-msgInput.addEventListener('focus', ()=>{ attachPanel.style.display='none'; emojiPicker.style.display='none'; attachOpen=false; emojiOpen=false; });
-document.querySelectorAll('.attach-item').forEach(btn=>{ btn.addEventListener('click', ()=>{ let act=btn.dataset.action; toggleAttach(); if(act==='new-chat'){ if(confirm('Start a new chat?')){ chatBox.innerHTML=''; lastDateStr=''; fetch('/clear-chat').catch(()=>{}); addMsg("Hello. I am Pro AI. How can I help you?",'ai'); } } if(act==='clear-chat'){ if(confirm('Clear all messages?')){ chatBox.innerHTML=''; lastDateStr=''; fetch('/clear-chat').catch(()=>{}); } } if(act==='close-chat'||act==='dashboard') window.location.href='/dashboard'; if(act==='games') window.location.href='/games'; if(act==='gallery') filePicker.click(); if(act==='camera'){ filePicker.setAttribute('capture','environment'); filePicker.click(); } if(act==='document'){ filePicker.setAttribute('accept','*/*'); filePicker.click(); } }); });
-filePicker.addEventListener('change', ()=>{ if(filePicker.files[0]) addMsg("Image attached: "+filePicker.files[0].name,'me'); });
+document.querySelectorAll('.attach-item').forEach(btn=>{ btn.addEventListener('click', ()=>{ let act=btn.dataset.action; toggleAttach(); if(act==='new-chat'){ if(confirm('Start a new chat?')){ chatBox.innerHTML=''; lastDateStr=''; fetch('/clear-chat').catch(()=>{}); addMsg("Hello. I am Pro AI. How can I help you?",'ai'); } } if(act==='clear-chat'){ if(confirm('Clear all messages?')){ chatBox.innerHTML=''; lastDateStr=''; fetch('/clear-chat').catch(()=>{}); } } if(act==='close-chat'||act==='dashboard') window.location.href='/dashboard'; if(act==='games') window.location.href='/games'; if(act==='gallery') filePicker.click(); if(act==='camera') cameraPicker.click(); if(act==='document'){ filePicker.setAttribute('accept','*/*'); filePicker.click(); } }); });
+
+// REAL IMAGE: Show actual photo, not filename, plus caption text
+function addImageMsg(dataUrl, caption){
+  maybeAddDate();
+  let id='m'+Date.now()+Math.floor(Math.random()*1000);
+  let d=document.createElement('div'); d.className='msg me'; d.id=id; d.dataset.text=caption||'Photo';
+  let img=document.createElement('img'); img.src=dataUrl;
+  d.appendChild(img);
+  if(caption){ let s=document.createElement('span'); s.className='txt'; s.textContent=caption; d.appendChild(s); }
+  let t=document.createElement('span'); t.className='time'; t.innerHTML=getPhoneTime()+' <span style="color:#53bdeb">✓✓</span>'; d.appendChild(t);
+  let timer=null; d.addEventListener('touchstart', ()=>{ timer=setTimeout(()=>toggleSelect(d),500); },{passive:true}); d.addEventListener('touchend', ()=>clearTimeout(timer));
+  chatBox.appendChild(d); window.scrollTo(0,document.body.scrollHeight); return d;
+}
+function handleFile(file, isCamera){
+  let reader=new FileReader();
+  reader.onload=(e)=>{
+    let caption = msgInput.value.trim(); // Any text you typed before sending
+    addImageMsg(e.target.result, caption);
+    msgInput.value='';
+    addMsg("I received your image. What would you like me to do with it?",'ai');
+  };
+  reader.readAsDataURL(file);
+}
+filePicker.addEventListener('change', ()=>{ if(filePicker.files[0]) handleFile(filePicker.files[0], false); filePicker.value=''; });
+cameraPicker.addEventListener('change', ()=>{ if(cameraPicker.files[0]) handleFile(cameraPicker.files[0], true); cameraPicker.value=''; });
 
 function todayStr(){ return new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}); }
 function timeStr(){ return getPhoneTime(); }
