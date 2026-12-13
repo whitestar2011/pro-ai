@@ -1,13 +1,33 @@
-{% extends "layout.html" %}{% block content %}
-<div style="max-width:400px;margin:20px auto;text-align:center">
-<h2>👋 Welcome Back</h2><p style="color:#aaa">Login to Pro AI</p>
-<form method="POST" action="/login" style="display:flex;flex-direction:column;gap:12px;text-align:left">
-<label>Email</label><input name="email" type="email" placeholder="you@example.com" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
-<label>Password</label><input name="password" type="password" placeholder="Your password" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
-<button type="submit" style="width:100%;padding:16px;font-size:18px">Login ➤</button>
-</form>
-<p><a href="/forgot_password">Forgot password?</a></p>
-<p>New here? <a href="/register">Create account</a></p>
-<p><a href="/index">← Continue as Guest</a></p>
+{% extends "layout.html" %}
+{% block content %}
+<style>.field{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #333;background:#222;color:white;margin:6px 0 14px}</style>
+<div style="text-align:center;max-width:400px;margin:0 auto;padding:10px 0">
+  <div style="font-size:40px">👋</div>
+  <h1 style="margin:6px 0">Welcome Back</h1>
+  <p style="color:#aaa;margin:0 0 16px">Login to Pro AI</p>
+
+  <!-- THIS WAS MISSING - NOW YOU WILL SEE WHY IT FAILED -->
+  {% if error %}
+  <div style="background:#fee2e2;color:#991b1b;padding:14px;border-radius:12px;text-align:left;font-size:15px">
+    <b>{{ error }}</b>
+    {% if show_register %}
+    <br><a href="/register" style="color:#166534;font-weight:bold">→ Tap here to Create Account</a>
+    {% endif %}
+    {% if show_forgot %}
+    <br><a href="/forgot_password" style="color:#166534;font-weight:bold">→ Tap here to Reset Password</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <form method="POST" style="text-align:left;margin-top:12px">
+    <label>Email</label>
+    <input class="field" name="email" type="email" placeholder="you@example.com" required>
+    <label>Password</label>
+    <input class="field" name="password" type="password" placeholder="Your password" required>
+    <button style="width:100%;padding:16px;background:#22c55e;color:white;border:none;border-radius:12px;font-size:18px;font-weight:bold;margin-top:6px">Login ➤</button>
+  </form>
+  <a href="/forgot_password" style="display:block;margin:14px 0;color:#4ade80">Forgot password?</a>
+  <p>New here? <a href="/register" style="color:#4ade80">Create account</a></p>
+  <p style="color:#888;font-size:13px">If you see "No account found" — you have not registered with this email before.<br>If you see "Wrong password" — email exists, but password is wrong.</p>
 </div>
 {% endblock %}
