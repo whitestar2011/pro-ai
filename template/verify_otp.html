@@ -1,21 +1,25 @@
-{% extends "layout.html" %}{% block content %}
-<div style="max-width:400px;margin:20px auto;text-align:center">
-<div style="font-size:60px">📩</div><h2>Verify OTP</h2>
-<p style="color:#aaa">We sent a 6-digit code to<br><b style="color:white">{{ email or 'your email' }}</b><br>Expires in <b id="timer">{{ remaining }}s</b> (10 mins) • One-time use only</p>
-{% if error %}<p style="background:#ef4444;padding:10px;border-radius:10px">{{ error }}</p>{% endif %}
-{% if success %}<p style="background:#22c55e;padding:10px;border-radius:10px">{{ success }}</p>{% endif %}
-{% if debug_code %}<p style="background:#f59e0b;color:black;padding:10px;border-radius:10px">⚠️ Email not configured in Render - TEST CODE: <b>{{ debug_code }}</b><br><span style="font-size:12px">Add EMAIL_USER + EMAIL_PASS in Render to send real email</span></p>{% endif %}
-<form method="POST" action="/verify_otp" style="display:flex;flex-direction:column;gap:12px">
-<input name="otp" maxlength="6" placeholder="Enter 6-digit code" required style="padding:16px;font-size:24px;text-align:center;letter-spacing:8px;border-radius:10px;background:#222;color:white;border:1px solid #333">
-<button type="submit" style="padding:16px;font-size:18px">Verify Code ➤</button>
-</form>
-<form method="POST" action="/verify_otp" style="margin-top:10px">
-<input type="hidden" name="action" value="resend">
-<button type="submit" style="background:#444;width:100%">↻ Resend New Code (Old code dies)</button>
-</form>
-<p><a href="/login">← Back to Login</a></p>
+{% extends "layout.html" %}
+{% block content %}
+<div style="text-align:center;max-width:400px;margin:0 auto;padding:20px 0">
+  <div style="font-size:60px">✉️</div>
+  <h1>Verify Code</h1>
+  <p style="color:#aaa">We sent a 6-digit code to<br><b style="color:white">{{ email }}</b><br>Expires in {{ remaining // 60 }}:{{ "%02d"|format(remaining % 60) }} (10 minutes) - One-time use only</p>
+  {% if debug_code %}
+  <div style="background:#f59e0b;color:#111;padding:14px;border-radius:12px;margin:14px 0">
+    <b>Your code is: {{ debug_code }}</b><br>
+    <small>Enter this code below. This appears because email is not configured in Render yet.</small>
+  </div>
+  {% endif %}
+  {% if error %}<p style="background:#fee2e2;color:#991b1b;padding:12px;border-radius:10px">{{ error }}</p>{% endif %}
+  {% if success %}<p style="background:#dcfce7;color:#166534;padding:12px;border-radius:10px">{{ success }}</p>{% endif %}
+  <form method="POST" style="margin-top:16px">
+    <input name="otp" placeholder="Enter 6-digit code" maxlength="6" inputmode="numeric" style="text-align:center;font-size:22px;letter-spacing:6px;padding:16px;width:100%;box-sizing:border-box;background:#fff;color:#000;border-radius:12px" required>
+    <button style="width:100%;padding:16px;margin-top:12px;background:#22c55e;color:white;border:none;border-radius:12px;font-size:18px;font-weight:bold">Verify Code →</button>
+  </form>
+  <form method="POST" style="margin-top:10px">
+    <input type="hidden" name="action" value="resend">
+    <button style="background:none;border:none;color:#4ade80;font-size:15px">Did not receive code? Resend code</button>
+  </form>
+  <p style="color:#888;font-size:13px;margin-top:16px">Step 1: Enter the 6-digit code.<br>Step 2: Tap Verify Code.<br>Step 3: You will go to Home automatically.</p>
 </div>
-<script>
-let t={{ remaining or 0 }};let el=document.getElementById('timer');let iv=setInterval(()=>{if(t>0){t--;let m=Math.floor(t/60);let s=t%60;el.innerText=m+':'+String(s).padStart(2,'0')}else{el.innerText='EXPIRED - Resend';clearInterval(iv)}},1000);
-</script>
 {% endblock %}
