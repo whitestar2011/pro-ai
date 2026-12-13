@@ -3,6 +3,7 @@ from datetime import datetime
 from email.mime.text import MIMEText
 from flask import Flask, render_template, request, session, redirect, url_for, jsonify
 from functools import wraps
+from zoneinfo import ZoneInfo
 
 app = Flask(__name__, template_folder='template', static_folder='static')
 app.secret_key = os.environ.get("SECRET_KEY", "pro-ai-secret")
@@ -11,7 +12,6 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 EMAIL_USER = os.environ.get("EMAIL_USER", "")
 EMAIL_PASS = os.environ.get("EMAIL_PASS", "")
 
-# --- USERS SAVED TO FILE ---
 USERS_FILE = "users.json"
 def load_users():
     try:
@@ -48,7 +48,6 @@ GAMES = [
 def is_valid_email(email):
     return re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email) is not None
 
-# --- LOGIN REQUIRED - FIXES Get Started SKIPPING LOGIN ---
 def login_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
@@ -57,7 +56,16 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated
 
-# --- OTP SYSTEM ---
+# --- PHONE TIME: Use user's timezone from phone, never server time, never Lagos hardcode ---
+def get_user_now(user_timezone):
+    try:
+        if user_timezone:
+            tz = ZoneInfo(user_timezone)
+            return datetime.now(tz)
+    except Exception:
+        pass
+    return datetime.now()
+
 def generate_otp():
     return str(random.randint(100000, 999999))
 def send_otp_email(to_email, otp, purpose):
@@ -104,10 +112,10 @@ def check_otp(entered):
     session.modified = True
     return True, "Verified!"
 
-# --- AI BRAIN - PLAIN AMERICAN ENGLISH ONLY, NO SLANG, NEVER SLEEPS ---
-def get_offline_reply(msg):
+# --- AI BRAIN - PLAIN AMERICAN ENGLISH ONLY, USES PHONE TIME ---
+def get_offline_reply(msg, user_timezone="UTC"):
+    now = get_user_now(user_timezone)
     m = msg.lower().strip()
-    now = datetime.now()
     if any(w in m for w in ['hello','hi','hey']):
         return "Hello. I am Pro AI. How can I help you today?"
     if 'time' in m:
@@ -124,12 +132,12 @@ def get_offline_reply(msg):
         return "I can help you with questions, writing, planning, and information. What do you need help with?"
     return "I understand your message. Could you please provide more details so I can help you accurately?"
 
-def get_ai_reply(msg):
-    # Try Gemini first, with professional American English prompt
+def get_ai_reply(msg, user_timezone="UTC"):
     if GENAI_API:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GENAI_API}"
-            prompt = f"You are Pro AI, a professional personal assistant. Respond only in plain American English. Use clear, professional language. Do not use slang. User: {msg}"
+            now = get_user_now(user_timezone)
+            prompt = f"You are Pro AI, a professional personal assistant. Respond only in plain American English. Use clear, professional language. Do not use slang. The user's local time is {now.strftime('%I:%M %p')} on {now.strftime('%A, %B %d, %Y')}. User: {msg}"
             data = json.dumps({"contents":[{"parts":[{"text": prompt}]}]}).encode()
             req = urllib.request.Request(url, data=data, headers={"Content-Type":"application/json"})
             with urllib.request.urlopen(req, timeout=15) as res:
@@ -139,8 +147,7 @@ def get_ai_reply(msg):
                     return text.strip()
         except Exception as e:
             print("Gemini error, using offline brain:", e)
-    # Fallback NEVER says sleeping / wahala - always answers
-    return get_offline_reply(msg)
+    return get_offline_reply(msg, user_timezone)
 
 @app.route('/')
 def splash():
@@ -148,72 +155,73 @@ def splash():
 @app.route('/index')
 @login_required
 def index():
-    return render_template('index.html', games=GAMES)
+    return render_template('index.html', games=GAMES, user=session.get('user','User'))
 @app.route('/home')
 @login_required
 def home():
-    return render_template('index.html', games=GAMES)
+    return render_template('index.html', games=GAMES, user=session.get('user','User'))
 @app.route('/games')
 @login_required
 def games():
-    return render_template('games.html', games=GAMES)
+    return render_template('games.html', games=GAMES, user=session.get('user','User'))
 @app.route('/games/<game_id>')
 @login_required
 def game_page(game_id):
     ids=[g['id'] for g in GAMES]
     if game_id not in ids:
         return redirect('/games')
-    return render_template(f'games/{game_id}.html', games=GAMES)
+    try:
+        return render_template(f'games/{game_id}.html', games=GAMES, user=session.get('user','User'))
+    except Exception:
+        return redirect('/games')
 @app.route('/features')
 @login_required
 def features():
-    return render_template('features.html', games=GAMES)
+    return render_template('features.html', games=GAMES, user=session.get('user','User'))
 @app.route('/stats')
 @login_required
 def stats():
-    return render_template('stats.html', games=GAMES)
+    return render_template('stats.html', games=GAMES, user=session.get('user','User'))
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    return render_template('dashboard.html', games=GAMES)
+    return render_template('dashboard.html', games=GAMES, user=session.get('user','User'))
 @app.route('/admin')
 def admin():
     if not session.get('is_admin'):
         return redirect('/login_password')
     return render_template('admin.html', games=GAMES)
 
-# --- CHAT - FIXED: Date once per day handled in frontend, same session, no new chat on wake word ---
 @app.route('/chat', methods=['GET','POST'])
 @login_required
 def chat():
     if 'messages' not in session:
-        session['messages']=[{"role":"ai","text":"Hello. I am Pro AI. How can I help you today?","time":datetime.now().strftime("%I:%M %p"),"date":datetime.now().strftime("%B %d, %Y"),"status":"seen"}]
+        # First message uses phone timezone if sent, else UTC
+        tz = request.form.get('timezone','UTC') if request.method=='POST' else 'UTC'
+        now = get_user_now(tz)
+        session['messages']=[{"role":"ai","text":"Hello. I am Pro AI. How can I help you today?","time":now.strftime("%I:%M %p"),"date":now.strftime("%B %d, %Y"),"status":"seen"}]
         session.modified=True
     if request.method=='POST':
-        # Support both form (from chat.html) and JSON (from wake word)
         msg = request.form.get('message','')
         if not msg:
             j = request.get_json(silent=True) or {}
             msg = j.get('message','')
-        # Wake word: "Professor, what is the time?" -> strip Professor, answer in SAME chat
+            user_tz = j.get('timezone','UTC')
+        else:
+            user_tz = request.form.get('timezone','UTC')
         clean_msg = re.sub(r'^professor[,.]?\s*', '', msg, flags=re.I).strip() or msg
         if clean_msg:
-            now=datetime.now()
+            now = get_user_now(user_tz)
             session['messages'].append({"role":"user","text":clean_msg,"time":now.strftime("%I:%M %p"),"date":now.strftime("%B %d, %Y"),"status":"sent"})
-            reply = get_ai_reply(clean_msg)
+            reply = get_ai_reply(clean_msg, user_tz)
             for m in session['messages']:
                 if m.get('role')=='user':
                     m['status']='seen'
-            session['messages'].append({"role":"ai","text":reply,"time":datetime.now().strftime("%I:%M %p"),"date":datetime.now().strftime("%B %d, %Y"),"status":"seen"})
+            now2 = get_user_now(user_tz)
+            session['messages'].append({"role":"ai","text":reply,"time":now2.strftime("%I:%M %p"),"date":now2.strftime("%B %d, %Y"),"status":"seen"})
             session.modified=True
-            # If AJAX / fetch, return JSON so frontend does NOT reload and does NOT create new chat
-            if request.headers.get('Content-Type','').startswith('application/x-www-form-urlencoded') or request.is_json or 'fetch' in request.headers.get('X-Requested-With','').lower() or request.args.get('ajax')=='1':
-                return jsonify({'reply': reply, 'messages': session['messages']})
-            # If normal form post from old template, return JSON too
-            if request.form.get('message') is not None and request.headers.get('Accept','').find('application/json')!=-1:
-                return jsonify({'reply': reply})
-    # GET: render chat, frontend will group dates (show date once per day)
-    return render_template('chat.html', messages=session.get('messages',[]))
+            return jsonify({'reply': reply, 'messages': session['messages']})
+    return render_template('chat.html', messages=session.get('messages',[]), user=session.get('user','User'))
 
 @app.route('/clear-chat')
 @login_required
@@ -355,22 +363,22 @@ def logout():
 @app.route('/profile')
 @login_required
 def profile():
-    return render_template('profile.html', user=session.get('user','Victor'))
+    return render_template('profile.html', user=session.get('user','User'))
 @app.route('/edit_profile', methods=['GET','POST'])
 @login_required
 def edit_profile():
     if request.method=='POST':
-        session['user']=request.form.get('name','Victor')
+        session['user']=request.form.get('name','User')
         return redirect('/profile')
-    return render_template('edit_profile.html', user=session.get('user','Victor'))
+    return render_template('edit_profile.html', user=session.get('user','User'))
 @app.route('/settings', methods=['GET','POST'])
 @login_required
 def settings():
-    return render_template('settings.html')
+    return render_template('settings.html', user=session.get('user','User'))
 @app.route('/security')
 @login_required
 def security():
-    return render_template('security.html')
+    return render_template('security.html', user=session.get('user','User'))
 @app.route('/lock', methods=['GET','POST'])
 def lock():
     error=None
