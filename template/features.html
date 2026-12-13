@@ -1,14 +1,69 @@
-{% extends "layout.html" %}{% block content %}
-<div style="text-align:center"><h2>✨ Pro AI Features</h2><p style="color:#aaa">Everything inside your app</p>
-<div style="display:flex;flex-direction:column;gap:12px;text-align:left">
-<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">🤖</div><b>AI Chat with Gemini</b><br><span style="color:#aaa">Ask anything, get smart Naija answers</span></div>
-<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">🎮</div><b>15 Real Games</b><br><span style="color:#aaa">Chess vs AI, Ludo King, Snake, RPS, Whot, Flappy, 2048 + more</span></div>
-<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">📊</div><b>Statistics + High Scores</b><br><span style="color:#aaa">Games played, total score, food eaten, play time saved on your phone</span></div>
-<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">🔒</div><b>Login + Security</b><br><span style="color:#aaa">OTP, forgot password, lock, admin panel</span></div>
-<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">😊</div><b>Emojis + Chat</b><br><span style="color:#aaa">Full emoji picker in chat, stable typing bar like WhatsApp</span></div>
-<div style="background:#1a1a1a;padding:15px;border-radius:15px"><div style="font-size:32px">👤</div><b>Profile + Settings</b><br><span style="color:#aaa">Edit profile, dark mode, notifications, clear data</span></div>
-</div><br>
-<a href="/games" style="display:block;background:#22c55e;padding:16px;border-radius:12px;font-weight:bold">🎮 Start Playing →</a>
-<a href="/chat" style="display:block;background:#1e9eff;padding:16px;border-radius:12px;margin-top:10px;font-weight:bold">💬 Try AI Chat →</a>
+{% extends "layout.html" %}
+{% block content %}
+<div style="text-align:center">
+  <div style="display:flex;align-items:center;gap:10px;justify-content:center">
+    <a href="/dashboard" style="color:white;font-size:22px;text-decoration:none">←</a>
+    <h2 style="margin:0">✨ Pro AI Features</h2>
+  </div>
+  <p style="color:#aaa">Everything inside your app</p>
+
+  <div style="display:flex;flex-direction:column;gap:12px;text-align:left">
+
+    <!-- FIXED: No Naija, plain American English -->
+    <div style="background:#1a1a1a;padding:15px;border-radius:15px">
+      <div style="font-size:32px">🤖</div>
+      <b>AI Chat with Gemini</b><br>
+      <span style="color:#aaa">Ask anything, get smart, clear answers in plain American English</span>
+    </div>
+
+    <!-- FIXED: 15 -> 16 games, Whack added -->
+    <div style="background:#1a1a1a;padding:15px;border-radius:15px">
+      <div style="font-size:32px">🎮</div>
+      <b>16 Real Games</b><br>
+      <span style="color:#aaa">Chess vs AI, Ludo King, Snake, Rock Paper Scissors, Whot, Whack-a-Mole, Flappy, 2048 + more</span>
+    </div>
+
+    <!-- FIXED: Removed "food eaten" - that was only for Snake -->
+    <div style="background:#1a1a1a;padding:15px;border-radius:15px">
+      <div style="font-size:32px">📊</div>
+      <b>Statistics + High Scores</b><br>
+      <span style="color:#aaa">Games played, total score, best score for each game, saved on your phone</span>
+    </div>
+
+    <div style="background:#1a1a1a;padding:15px;border-radius:15px">
+      <div style="font-size:32px">🔒</div>
+      <b>Login + Security</b><br>
+      <span style="color:#aaa">OTP, forgot password, lock, admin panel</span>
+    </div>
+
+    <div style="background:#1a1a1a;padding:15px;border-radius:15px">
+      <div style="font-size:32px">😊</div>
+      <b>Emojis + Chat</b><br>
+      <span style="color:#aaa">Full emoji picker in chat, stable typing bar like WhatsApp</span>
+    </div>
+
+    <div style="background:#1a1a1a;padding:15px;border-radius:15px">
+      <div style="font-size:32px">👤</div>
+      <b>Profile + Settings</b><br>
+      <span style="color:#aaa">Edit profile, dark mode, notifications, clear data</span>
+    </div>
+
+    <!-- INFO CARD - Professor Voice, tap to see how it works -->
+    <a href="/chat" onclick="localStorage.removeItem('proai_info_seen')" style="display:flex;gap:12px;background:#1a1a1a;padding:15px;border-radius:15px;color:white;text-decoration:none;align-items:center">
+      <span style="font-size:32px">ℹ️</span>
+      <span><b>How Professor Voice Works</b><br><span style="color:#aaa">Tap to see how to use Professor wake word and mic</span></span>
+    </a>
+
+    <!-- VOICE FEATURE CARD -->
+    <div style="background:#1a1a1a;padding:15px;border-radius:15px">
+      <div style="font-size:32px">🎤</div>
+      <b>Professor Voice</b><br>
+      <span style="color:#aaa">Tap the mic in chat, say "Professor, what is the time?" - it answers in the same chat using your phone time</span>
+    </div>
+
+  </div><br>
+  <a href="/games" style="display:block;background:#22c55e;color:white;padding:16px;border-radius:12px;font-weight:bold;text-decoration:none">🎮 Start Playing →</a>
+  <a href="/chat" style="display:block;background:#1e9eff;color:white;padding:16px;border-radius:12px;margin-top:10px;font-weight:bold;text-decoration:none">💬 Try AI Chat →</a>
+  <a href="/dashboard" style="display:block;text-align:center;color:#4ade80;margin:16px 0">← Back to Dashboard</a>
 </div>
 {% endblock %}
