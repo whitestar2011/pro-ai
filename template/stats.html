@@ -1,17 +1,39 @@
-{% extends "layout.html" %}{% block content %}
-<div style="background:#0b0b2a;margin:-10px;padding:15px;text-align:center;color:white">
-<div style="display:flex;justify-content:space-between;align-items:center;max-width:420px;margin:0 auto"><h2>Statistics</h2><a href="/games" style="background:#2a2a5a;padding:8px 16px;border-radius:20px;color:#60a5fa">Done</a></div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px;margin:15px auto">
-<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">🎮</div><div id="gamesPlayed" style="font-size:32px;font-weight:bold">0</div><div style="font-size:11px;color:#aaa">GAMES PLAYED</div></div>
-<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">⭐</div><div id="totalScore" style="font-size:32px;font-weight:bold">0</div><div style="font-size:11px;color:#aaa">TOTAL SCORE</div></div>
-<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">🍎</div><div id="foodEaten" style="font-size:32px;font-weight:bold">0</div><div style="font-size:11px;color:#aaa">FOOD EATEN</div></div>
-<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">🔥</div><div id="bestCombo" style="font-size:32px;font-weight:bold">0x</div><div style="font-size:11px;color:#aaa">BEST COMBO</div></div>
-<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">🏆</div><div id="highScore" style="font-size:32px;font-weight:bold">0</div><div style="font-size:11px;color:#aaa">HIGH SCORE</div></div>
-<div style="background:#2a1a5a;padding:20px;border-radius:18px"><div style="font-size:32px">⏱️</div><div id="playTime" style="font-size:32px;font-weight:bold">0m</div><div style="font-size:11px;color:#aaa">PLAY TIME</div></div>
+{% extends "layout.html" %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:10px">
+  <a href="/dashboard" style="color:white;font-size:22px;text-decoration:none">←</a>
+  <h1 style="margin:0">📊 Statistics</h1>
 </div>
-<div style="background:#2a1a5a;padding:20px;border-radius:18px;max-width:420px;margin:0 auto"><div style="font-size:11px;color:#aaa">AVERAGE SCORE</div><div id="avgScore" style="font-size:48px;font-weight:bold;color:#22d3ee">0.0</div><div style="font-size:12px;color:#888">points per game</div></div><br>
-<div style="background:#111;padding:15px;border-radius:15px;max-width:420px;margin:0 auto;text-align:left"><h3>📊 Per Game High Scores</h3><p>🐍 Snake: <b id="hsSnake" style="color:#22d3ee">0</b></p><p>♟️ Chess: <b id="hsChess" style="color:#22d3ee">0</b></p><p>🎲 Ludo: <b id="hsLudo" style="color:#22d3ee">0</b></p><p>✂️ RPS: <b id="hsRps" style="color:#22d3ee">0</b></p></div><br>
-<button onclick="resetStats()" style="background:#ef4444;width:100%;max-width:420px">🗑️ Reset All Stats</button><br><br><a href="/games" style="color:#60a5fa">← Back to Games</a>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
+  <div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center"><div style="font-size:28px">🎮</div><b style="font-size:22px" id="totalPlayed">0</b><br><small style="color:#aaa">GAMES PLAYED</small></div>
+  <div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center"><div style="font-size:28px">⭐</div><b style="font-size:22px" id="totalScore">0</b><br><small style="color:#aaa">TOTAL SCORE</small></div>
 </div>
-<script>function loadStats(){let s=JSON.parse(localStorage.getItem('proai_stats')||'{"played":0,"total":0,"food":0,"combo":0,"high":0,"time":0}');document.getElementById('gamesPlayed').innerText=s.played;document.getElementById('totalScore').innerText=s.total;document.getElementById('foodEaten').innerText=s.food;document.getElementById('bestCombo').innerText=s.combo+'x';document.getElementById('highScore').innerText=s.high;document.getElementById('playTime').innerText=Math.floor(s.time/60)+'m';document.getElementById('avgScore').innerText=s.played>0?(s.total/s.played).toFixed(1):'0.0';let keys=Object.keys(localStorage);let find=(n)=>{let k=keys.find(k=>k.includes(n));return k?localStorage.getItem(k):'0'};document.getElementById('hsSnake').innerText=find('snake');document.getElementById('hsChess').innerText=find('chess');document.getElementById('hsLudo').innerText=find('ludo');document.getElementById('hsRps').innerText=find('rps');}function resetStats(){if(confirm('Reset all stats?')){localStorage.removeItem('proai_stats');loadStats();}}loadStats();</script>
+<div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center;margin-bottom:14px">AVERAGE SCORE<br><b style="font-size:36px;color:#22d3ee" id="avgScore">0.0</b><br><small style="color:#aaa">points per game</small></div>
+<div style="background:#111;padding:16px;border-radius:12px">
+  <h3 style="margin:0 0 12px">📊 Per Game High Scores — All {{ games|length }} Games</h3>
+  <div id="perGame"></div>
+</div>
+<button onclick="if(confirm('Reset all stats? This will clear all high scores.')){localStorage.clear();location.reload();}" style="width:100%;padding:16px;background:#ef4444;color:white;border:none;border-radius:12px;font-weight:bold;margin-top:14px">🗑️ Reset All Stats</button>
+<a href="/games" style="display:block;text-align:center;color:#4ade80;margin:14px 0">← Back to Games</a>
+<script>
+// AUTO: Uses games list from app.py - no need to edit this file when you add a new game
+const ALL=[
+  {% for g in games %}
+  {id:'{{ g.id }}',name:'{{ g.name }}',emoji:'{{ g.emoji }}',key:'{{ g.id }}Best'},
+  {% endfor %}
+];
+let box=document.getElementById('perGame'); let total=0, played=0;
+ALL.forEach(g=>{
+  let v=parseInt(localStorage.getItem(g.key)||'0');
+  total+=v; if(v>0) played++;
+  let row=document.createElement('a');
+  row.href='/games/'+g.id;
+  row.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #222;color:white;text-decoration:none';
+  row.innerHTML='<span>'+g.emoji+' '+g.name+'</span><span><b style="color:#22d3ee">'+v+'</b> <span style="color:#4ade80">▶</span></span>';
+  box.appendChild(row);
+});
+document.getElementById('totalScore').textContent=total;
+document.getElementById('totalPlayed').textContent=played;
+document.getElementById('avgScore').textContent= played? (total/played).toFixed(1) : '0.0';
+</script>
 {% endblock %}
