@@ -1,18 +1,47 @@
-{% extends "layout.html" %}{% block content %}
-<div style="text-align:center"><h2>📊 Dashboard</h2><p style="color:#aaa">Welcome back, Victor!</p>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-<div style="background:#1a1a1a;padding:20px;border-radius:15px"><div style="font-size:32px">🎮</div><div style="font-size:24px;font-weight:bold">15</div><div style="color:#aaa;font-size:12px">GAMES</div></div>
-<div style="background:#1a1a1a;padding:20px;border-radius:15px"><div style="font-size:32px">💬</div><div style="font-size:24px;font-weight:bold">AI</div><div style="color:#aaa;font-size:12px">CHAT READY</div></div>
-<div style="background:#1a1a1a;padding:20px;border-radius:15px"><div style="font-size:32px">🏆</div><div id="dashHigh" style="font-size:24px;font-weight:bold">0</div><div style="color:#aaa;font-size:12px">HIGH SCORE</div></div>
-<div style="background:#1a1a1a;padding:20px;border-radius:15px"><div style="font-size:32px">🎯</div><div id="dashPlayed" style="font-size:24px;font-weight:bold">0</div><div style="color:#aaa;font-size:12px">GAMES PLAYED</div></div>
-</div><br>
-<div style="background:#1a1a1a;padding:15px;border-radius:15px;display:flex;flex-direction:column;gap:10px;text-align:left">
-<a href="/chat" style="background:#22c55e;padding:12px;border-radius:10px;text-align:center;color:white;font-weight:bold">💬 Open AI Chat →</a>
-<a href="/games" style="background:#1e9eff;padding:12px;border-radius:10px;text-align:center;color:white;font-weight:bold">🎮 Play Games →</a>
-<a href="/stats" style="background:#a855f7;padding:12px;border-radius:10px;text-align:center;color:white;font-weight:bold">📊 Statistics →</a>
-<a href="/features" style="background:#f59e0b;padding:12px;border-radius:10px;text-align:center;color:black;font-weight:bold">✨ Features →</a>
-<a href="/profile" style="background:#333;padding:12px;border-radius:10px;text-align:center">👤 Profile →</a>
+{% extends "layout.html" %}
+{% block content %}
+<style>
+.top-bar{display:flex;align-items:center;justify-content:space-between}
+.kebab{position:relative}
+.kebab-btn{background:#222;border:none;color:white;font-size:22px;width:42px;height:42px;border-radius:50%;cursor:pointer}
+.kebab-menu{display:none;position:absolute;right:0;top:48px;background:#fff;color:#111;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);width:200px;z-index:999;overflow:hidden}
+.kebab-menu a{display:block;padding:12px 16px;color:#111;text-decoration:none;border-bottom:1px solid #eee;font-size:15px}
+.btn{display:block;text-align:center;padding:16px;border-radius:15px;font-weight:bold;text-decoration:none;margin:10px 0;font-size:17px}
+.btn-green{background:#22c55e;color:white}.btn-blue{background:#2563eb;color:white}.btn-purple{background:#7c3aed;color:white}.btn-orange{background:#f59e0b;color:#111}
+.card{background:#1a1a1a;border-radius:15px;padding:16px;margin-top:16px}
+</style>
+<div class="top-bar">
+  <div style="display:flex;align-items:center;gap:10px">
+    <img src="/static/logo.png" style="width:42px;height:42px;border-radius:10px;object-fit:cover" onerror="this.style.display='none'">
+    <b style="font-size:22px">Pro AI</b>
+  </div>
+  <div class="kebab">
+    <button class="kebab-btn" id="kebabBtn">⋮</button>
+    <div class="kebab-menu" id="kebabMenu">
+      <a href="/index">Home</a><a href="/chat">Chat</a><a href="/games">Games</a><a href="/features">Features</a><a href="/stats">Statistics</a><a href="/dashboard">Dashboard</a><a href="/profile">Profile</a><a href="/settings">Settings</a><a href="/logout">Logout</a>
+    </div>
+  </div>
 </div>
+<h2 style="text-align:center;font-weight:normal;color:#ccc;margin:16px 0 4px">Hello {{ user }}!</h2>
+<p style="text-align:center;color:#aaa;margin:0">Your Personal Assistant and Games Hub</p>
+<a class="btn btn-green" href="/chat">Chat with Pro AI</a>
+<a class="btn btn-blue" href="/games">Play 16 Games</a>
+<a class="btn btn-purple" href="/stats">View Statistics</a>
+<a class="btn btn-orange" href="/features">Features</a>
+<div class="card">
+  <h3 style="margin:0 0 12px">Popular Games</h3>
+  {% for g in games[:6] %}
+  <a href="/games/{{ g.id }}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #333;color:white">
+    <span style="font-size:24px">{{ g.emoji }}</span>
+    <span style="flex:1"><b>{{ g.name }}</b><br><small style="color:#aaa">{{ g.desc }}</small></span><span>›</span>
+  </a>
+  {% endfor %}
+  <a href="/games" style="display:block;text-align:center;padding:12px 0 4px">View All Games →</a>
 </div>
-<script>let s=JSON.parse(localStorage.getItem('proai_stats')||'{"played":0,"high":0}');document.getElementById('dashHigh').innerText=s.high;document.getElementById('dashPlayed').innerText=s.played;</script>
+<script>
+let kebabOpen=false;
+const kebabBtn=document.getElementById('kebabBtn'), kebabMenu=document.getElementById('kebabMenu');
+kebabBtn.addEventListener('click', (e)=>{ e.stopPropagation(); kebabOpen=!kebabOpen; kebabMenu.style.display=kebabOpen?'block':'none'; });
+document.addEventListener('click', (e)=>{ if(kebabOpen && !kebabMenu.contains(e.target) && e.target!==kebabBtn){ kebabOpen=false; kebabMenu.style.display='none'; } });
+</script>
 {% endblock %}
