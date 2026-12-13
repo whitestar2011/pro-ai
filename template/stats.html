@@ -5,35 +5,42 @@
   <h1 style="margin:0">📊 Statistics</h1>
 </div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
-  <div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center"><div style="font-size:28px">🎮</div><b style="font-size:22px" id="totalPlayed">0</b><br><small style="color:#aaa">GAMES PLAYED</small></div>
-  <div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center"><div style="font-size:28px">⭐</div><b style="font-size:22px" id="totalScore">0</b><br><small style="color:#aaa">TOTAL SCORE</small></div>
+  <div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center"><div style="font-size:28px">🏆</div><b style="font-size:22px" id="totalWins">0</b><br><small style="color:#aaa">TOTAL WINS</small></div>
+  <div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center"><div style="font-size:28px">❌</div><b style="font-size:22px" id="totalLosses">0</b><br><small style="color:#aaa">TOTAL LOSSES</small></div>
 </div>
-<div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center;margin-bottom:14px">AVERAGE SCORE<br><b style="font-size:36px;color:#22d3ee" id="avgScore">0.0</b><br><small style="color:#aaa">points per game</small></div>
+<div style="background:#2e2a5a;padding:16px;border-radius:12px;text-align:center;margin-bottom:14px">WIN RATE<br><b style="font-size:36px;color:#22d3ee" id="winRate">0%</b><br><small style="color:#aaa">wins / total games played</small></div>
+<div style="background:#111;padding:16px;border-radius:12px;margin-bottom:14px">
+  <h3 style="margin:0 0 12px">🎲 Ludo Rankings - By Who Finished First</h3>
+  <div id="ludoRanks"></div>
+</div>
 <div style="background:#111;padding:16px;border-radius:12px">
-  <h3 style="margin:0 0 12px">📊 Per Game High Scores — All {{ games|length }} Games</h3>
+  <h3 style="margin:0 0 12px">📊 Per Game - Wins / Losses - All {{ games|length }} Games</h3>
   <div id="perGame"></div>
 </div>
-<button onclick="if(confirm('Reset all stats? This will clear all high scores.')){localStorage.clear();location.reload();}" style="width:100%;padding:16px;background:#ef4444;color:white;border:none;border-radius:12px;font-weight:bold;margin-top:14px">🗑️ Reset All Stats</button>
+<button onclick="if(confirm('Reset all stats?')){localStorage.removeItem('gameResults');localStorage.removeItem('ludoRanks');location.reload();}" style="width:100%;padding:16px;background:#ef4444;color:white;border:none;border-radius:12px;font-weight:bold;margin-top:14px">🗑️ Reset All Stats</button>
 <a href="/games" style="display:block;text-align:center;color:#4ade80;margin:14px 0">← Back to Games</a>
 <script>
-// AUTO: Uses games list from app.py - no need to edit this file when you add a new game
-const ALL=[
-  {% for g in games %}
-  {id:'{{ g.id }}',name:'{{ g.name }}',emoji:'{{ g.emoji }}',key:'{{ g.id }}Best'},
-  {% endfor %}
-];
-let box=document.getElementById('perGame'); let total=0, played=0;
+const ALL=[{% for g in games %}{id:'{{ g.id }}',name:'{{ g.name }}',emoji:'{{ g.emoji }}',key:'{{ g.id }}Best'},{% endfor %}];
+let results = JSON.parse(localStorage.getItem('gameResults')||'{}');
+let ludoRanks = JSON.parse(localStorage.getItem('ludoRanks')||'[]');
+let box=document.getElementById('perGame'); let totalW=0, totalL=0;
 ALL.forEach(g=>{
-  let v=parseInt(localStorage.getItem(g.key)||'0');
-  total+=v; if(v>0) played++;
-  let row=document.createElement('a');
-  row.href='/games/'+g.id;
+  if(g.id==='ludo') return;
+  let r = results[g.id] || {wins:0, losses:0, last:''};
+  let best = parseInt(localStorage.getItem(g.key)||'0');
+  totalW+=r.wins; totalL+=r.losses;
+  let row=document.createElement('a'); row.href='/games/'+g.id;
   row.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #222;color:white;text-decoration:none';
-  row.innerHTML='<span>'+g.emoji+' '+g.name+'</span><span><b style="color:#22d3ee">'+v+'</b> <span style="color:#4ade80">▶</span></span>';
+  let badge = !r.last ? '<span style="color:#888">— Not played</span>' : (r.last==='WIN' ? '<span style="background:#22c55e;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:bold">🏆 WIN</span>' : '<span style="background:#ef4444;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:bold">❌ LOSE</span>');
+  row.innerHTML='<span>'+g.emoji+' '+g.name+'<br><small style="color:#aaa">Best: '+best+'</small></span><span style="text-align:right">'+badge+'<br><small style="color:#aaa">W:'+r.wins+' L:'+r.losses+'</small></span>';
   box.appendChild(row);
 });
-document.getElementById('totalScore').textContent=total;
-document.getElementById('totalPlayed').textContent=played;
-document.getElementById('avgScore').textContent= played? (total/played).toFixed(1) : '0.0';
+document.getElementById('totalWins').textContent=totalW;
+document.getElementById('totalLosses').textContent=totalL;
+let totalGames=totalW+totalL;
+document.getElementById('winRate').textContent= totalGames ? Math.round(totalW/totalGames*100)+'%' : '0%';
+let ludoBox=document.getElementById('ludoRanks');
+if(ludoRanks.length===0) ludoBox.innerHTML='<p style="color:#aaa">No Ludo game finished yet.</p>';
+else ludoRanks.slice(-5).reverse().forEach(entry=>{ let d=document.createElement('div'); d.style.cssText='display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #222'; d.innerHTML='<span>🏅 '+entry.rank+' - '+entry.player+'</span><small style="color:#aaa">'+entry.date+'</small>'; ludoBox.appendChild(d); });
 </script>
 {% endblock %}
