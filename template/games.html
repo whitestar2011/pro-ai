@@ -1,8 +1,16 @@
-{% extends "layout.html" %}{% block content %}
-<div style="text-align:center"><h2>🎮 All Games</h2>
-<a href="/stats" style="display:block;background:#2a1a5a;padding:15px;border-radius:15px;margin-bottom:15px;font-size:18px">📊 VIEW ALL STATISTICS</a>
-{% for g in games %}
-<a href="/games/{{ g.id }}"><div style="display:flex;gap:12px;align-items:center;background:#1a1a1a;padding:15px;border-radius:15px;margin:8px 0;text-align:left"><span style="font-size:36px">{{ g.emoji }}</span><div><b style="color:white;font-size:18px">{{ g.name }}</b><br><span style="color:#aaa;font-size:13px">{{ g.desc }}</span></div><span style="margin-left:auto;color:#4ade80;font-size:20px">▶</span></div></a>
-{% endfor %}
+{% extends "layout.html" %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:12px;padding:6px 0">
+  <a href="/dashboard" style="color:white;font-size:26px;text-decoration:none;font-weight:bold">←</a>
+  <h1 style="margin:0;font-size:24px">🎮 All Games</h1>
 </div>
+<a href="/stats" style="display:block;background:#4c1d95;color:white;text-align:center;padding:14px;border-radius:12px;margin:14px 0;font-weight:bold;text-decoration:none">📊 VIEW ALL STATISTICS</a>
+{% for g in games %}
+<a href="/games/{{ g.id }}" style="display:flex;align-items:center;gap:12px;background:#1a1a1a;padding:14px;border-radius:12px;margin:8px 0;color:white;text-decoration:none">
+  <span style="font-size:28px">{{ g.emoji }}</span>
+  <span style="flex:1"><b style="font-size:18px">{{ g.name }}</b><br><small style="color:#aaa">{{ g.desc }}</small></span>
+  <span style="color:#22c55e">▶</span>
+</a>
+{% endfor %}
+<a href="/dashboard" style="display:block;text-align:center;color:#4ade80;margin:16px 0">← Back to Dashboard</a>
 {% endblock %}
