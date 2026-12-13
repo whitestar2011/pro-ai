@@ -1,12 +1,29 @@
-{% extends "layout.html" %}{% block content %}
+{% extends "layout.html" %}
+{% block content %}
 <div style="max-width:400px;margin:20px auto;text-align:center">
-<h2>✨ Create Account</h2><p style="color:#aaa">Join Pro AI</p>
+<h2>✨ Create Account</h2>
+<p style="color:#aaa">Join Pro AI</p>
+
+<!-- ERROR BOX - THIS WAS MISSING, NOW IT SHOWS IF EMAIL ALREADY EXISTS -->
+{% if error %}
+<div style="background:#fee2e2;color:#991b1b;padding:14px;border-radius:12px;text-align:left;font-size:15px;margin-bottom:14px">
+  <b>{{ error }}</b>
+  {% if show_login %}
+  <br><a href="/login" style="color:#166534;font-weight:bold">→ Tap here to Login instead</a>
+  {% endif %}
+</div>
+{% endif %}
+
 <form method="POST" action="/register" style="display:flex;flex-direction:column;gap:12px;text-align:left">
-<label>Full Name</label><input name="name" placeholder="Victor" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
-<label>Email</label><input name="email" type="email" placeholder="you@example.com" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
-<label>Password</label><input name="password" type="password" placeholder="Create password" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
-<button type="submit" style="width:100%;padding:16px;font-size:18px">Create Account ➤</button>
+<label>Full Name</label>
+<input name="name" placeholder="Your full name" value="{{ name or '' }}" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<label>Email</label>
+<input name="email" type="email" placeholder="you@example.com" value="{{ email or '' }}" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<label>Password</label>
+<input name="password" type="password" placeholder="Create password" required style="padding:14px;border-radius:10px;background:#222;color:white;border:1px solid #333">
+<button type="submit" style="width:100%;padding:16px;font-size:18px;background:#22c55e;color:white;border:none;border-radius:12px;font-weight:bold">Create Account ➤</button>
 </form>
 <p>Already have account? <a href="/login">Login</a></p>
+<p style="color:#888;font-size:13px">If your email already has an account, you will see a red box telling you to Login instead.</p>
 </div>
 {% endblock %}
