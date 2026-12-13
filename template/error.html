@@ -1,8 +1,11 @@
-{% extends "layout.html" %}{% block content %}
-<div style="max-width:420px;margin:40px auto;text-align:center">
-<div style="font-size:80px">😕</div><h2>Oops! Something went wrong</h2><p style="color:#aaa">The page you are looking for doesn't exist or had a small wahala.<br>Don't worry, your games are safe.</p>
-<a href="/index" style="display:block;background:#22c55e;padding:16px;border-radius:12px;font-weight:bold">🏠 Back to Home</a>
-<a href="/games" style="display:block;background:#1e9eff;padding:16px;border-radius:12px;margin-top:10px;font-weight:bold">🎮 Back to Games</a>
-<a href="/chat" style="display:block;background:#a855f7;padding:16px;border-radius:12px;margin-top:10px;font-weight:bold">💬 Talk to Pro AI</a>
+{% extends "layout.html" %}
+{% block content %}
+<div style="text-align:center;padding:30px 10px">
+  <div style="font-size:70px">😕</div>
+  <h1>Oops! Something went wrong</h1>
+  <p style="color:#aaa">The page you are looking for does not exist or is temporarily unavailable.<br>Your games and chats are safe.</p>
+  <a href="/index" style="display:block;background:#22c55e;color:white;padding:16px;border-radius:15px;font-weight:bold;text-decoration:none;margin:10px 0">Back to Home</a>
+  <a href="/games" style="display:block;background:#2563eb;color:white;padding:16px;border-radius:15px;font-weight:bold;text-decoration:none;margin:10px 0">Back to Games</a>
+  <a href="/chat" style="display:block;background:#7c3aed;color:white;padding:16px;border-radius:15px;font-weight:bold;text-decoration:none;margin:10px 0">Talk to Pro AI</a>
 </div>
 {% endblock %}
