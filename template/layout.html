@@ -17,13 +17,10 @@ button{background:#22c55e;color:white;border:none;border-radius:10px;padding:12p
 input{padding:12px;border-radius:10px;border:1px solid #333;background:#222;color:white;flex:1}
 .chat-input-bar, form.chat-form, .input-bar{position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;z-index:999 !important;background:#111 !important;padding:10px !important;display:flex !important;gap:8px !important}
 .chat-messages, .messages, .chat-box{padding-bottom:110px !important}
-nav a{padding:8px}
 </style>
 </head>
 <body>
-<nav style="display:flex;gap:8px;padding:10px;background:#111;border-radius:10px;overflow-x:auto;white-space:nowrap">
-<a href="/index">Home</a><a href="/chat">Chat</a><a href="/games">Games</a><a href="/features">Features</a><a href="/stats">Stats</a><a href="/dashboard">Dashboard</a><a href="/profile">Profile</a>
-</nav>
+<!-- NO NAV HERE - REMOVED COMPLETELY AS YOU ASKED -->
 <div style="max-width:600px;margin:0 auto;padding:10px">
 {% block content %}{% endblock %}
 </div>
