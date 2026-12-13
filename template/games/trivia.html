@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>.opt{display:block;width:100%;text-align:left;background:#1a1a1a;color:white;border:1px solid #333;padding:16px;border-radius:12px;margin:8px 0;font-size:16px;cursor:pointer}.opt.correct{background:#22c55e}.opt.wrong{background:#ef4444}</style>
+<div style="display:flex;align-items:center;gap:10px">
+  <a href="/games" style="color:#4ade80;font-size:18px">← Games</a>
+  <h1 style="margin:0">❓ Trivia Quiz</h1>
+</div>
+<p style="text-align:center;color:#aaa">General Knowledge — No Nigeria questions, for everyone</p>
+<div style="text-align:center;font-size:18px;margin:10px 0">Score: <b id="score">0</b> / <span id="total">0</span> &nbsp;|&nbsp; Question <b id="qnum">1</b> / 10</div>
+<div style="background:#1a1a1a;padding:18px;border-radius:12px;font-size:18px;font-weight:bold" id="question">Loading...</div>
+<div id="options"></div>
+<button id="nextBtn" style="width:100%;padding:16px;background:#22c55e;color:white;border:none;border-radius:12px;font-weight:bold;display:none;margin-top:10px">Next Question →</button>
+<div id="result" style="text-align:center;font-size:20px;font-weight:bold;margin:14px 0"></div>
+<button onclick="location.reload()" style="width:100%;padding:14px;background:#333;color:white;border:none;border-radius:12px">Play Again</button>
+<script>
+const Q=[
+ {q:"What is the capital of France?", o:["London","Paris","Berlin","Madrid"], a:1},
+ {q:"How many days are in a week?", o:["5","6","7","8"], a:2},
+ {q:"What is 5 + 7?", o:["10","11","12","13"], a:2},
+ {q:"Which planet is known as the Red Planet?", o:["Venus","Jupiter","Mars","Saturn"], a:2},
+ {q:"What is the largest ocean on Earth?", o:["Atlantic","Indian","Arctic","Pacific"], a:3},
+ {q:"Which animal is known as man's best friend?", o:["Cat","Dog","Horse","Parrot"], a:1},
+ {q:"How many colors are in a rainbow?", o:["5","6","7","8"], a:2},
+ {q:"What is the chemical symbol for water?", o:["O2","CO2","H2O","NaCl"], a:2},
+ {q:"Who wrote Romeo and Juliet?", o:["Charles Dickens","William Shakespeare","Jane Austen","Mark Twain"], a:1},
+ {q:"What is the fastest land animal?", o:["Lion","Horse","Cheetah","Tiger"], a:2},
+];
+let idx=0, score=0;
+function render(){
+  document.getElementById('qnum').textContent=idx+1;
+  document.getElementById('total').textContent=Q.length;
+  document.getElementById('score').textContent=score;
+  document.getElementById('result').textContent='';
+  document.getElementById('nextBtn').style.display='none';
+  let cur=Q[idx];
+  document.getElementById('question').textContent=cur.q;
+  let box=document.getElementById('options'); box.innerHTML='';
+  cur.o.forEach((opt,i)=>{
+    let b=document.createElement('button'); b.className='opt'; b.textContent=opt;
+    b.onclick=()=>{
+      document.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+      if(i===cur.a){ b.classList.add('correct'); score++; document.getElementById('score').textContent=score; }
+      else { b.classList.add('wrong'); document.querySelectorAll('.opt')[cur.a].classList.add('correct'); }
+      if(idx===Q.length-1){ document.getElementById('result').textContent='Finished! Your score: '+score+' / '+Q.length; }
+      else document.getElementById('nextBtn').style.display='block';
+    };
+    box.appendChild(b);
+  });
+}
+document.getElementById('nextBtn').onclick=()=>{ idx++; render(); };
+render();
+</script>
+{% endblock %}
