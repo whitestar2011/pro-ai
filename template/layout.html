@@ -20,7 +20,6 @@ input{padding:12px;border-radius:10px;border:1px solid #333;background:#222;colo
 </style>
 </head>
 <body>
-<!-- NO NAV HERE - REMOVED COMPLETELY AS YOU ASKED -->
 <div style="max-width:600px;margin:0 auto;padding:10px">
 {% block content %}{% endblock %}
 </div>
@@ -29,6 +28,34 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/static/sw.js').then(()=>console.log('PWA Ready')).catch(()=>{});
   });
+}
+// GLOBAL WIN / LOSE - ALL GAMES USE THIS
+function saveGameResult(gameId, won, score){
+  try{
+    let all = JSON.parse(localStorage.getItem('gameResults')||'{}');
+    let cur = all[gameId] || {wins:0, losses:0, last:'', best:0};
+    if(won){ cur.wins++; cur.last='WIN'; } else { cur.losses++; cur.last='LOSE'; }
+    if(score && score > cur.best) cur.best = score;
+    if(score) localStorage.setItem(gameId+'Best', Math.max(parseInt(localStorage.getItem(gameId+'Best')||'0'), score));
+    all[gameId]=cur;
+    localStorage.setItem('gameResults', JSON.stringify(all));
+  }catch(e){}
+}
+function showEndBanner(won, title, score){
+  let old = document.getElementById('endBanner'); if(old) old.remove();
+  let d = document.createElement('div'); d.id='endBanner';
+  d.style.cssText='position:fixed;left:12px;right:12px;top:50%;transform:translateY(-50%);background:'+(won?'#22c55e':'#ef4444')+';color:white;padding:20px;border-radius:16px;text-align:center;z-index:9999;box-shadow:0 10px 30px rgba(0,0,0,.5)';
+  d.innerHTML='<div style="font-size:50px">'+(won?'🏆':'❌')+'</div><h2 style="margin:6px 0">'+(won?'YOU WIN!':'YOU LOSE')+'</h2><p style="margin:0">'+title+'</p>'+(score!==undefined?'<p style="font-size:22px;font-weight:bold;margin:8px 0">Score: '+score+'</p>':'')+'<button onclick="document.getElementById(\'endBanner\').remove()" style="background:white;color:#111;border:none;padding:12px 20px;border-radius:10px;font-weight:bold;margin-top:10px">Continue</button> <button onclick="location.reload()" style="background:#111;color:white;border:none;padding:12px 20px;border-radius:10px;font-weight:bold;margin-top:10px">Play Again</button>';
+  document.body.appendChild(d);
+}
+function saveLudoRank(winner, rank){
+  let ranks = JSON.parse(localStorage.getItem('ludoRanks')||'[]');
+  ranks.push({player: winner, rank: rank, date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})});
+  localStorage.setItem('ludoRanks', JSON.stringify(ranks));
+  let d=document.createElement('div');
+  d.style.cssText='position:fixed;left:12px;right:12px;top:40%;background:#eab308;color:#111;padding:20px;border-radius:16px;text-align:center;z-index:9999';
+  d.innerHTML='<div style="font-size:50px">🏆</div><h2>'+winner+' Finished '+rank+'!</h2><p>Rank: '+rank+'</p><button onclick="location.reload()" style="background:#111;color:white;border:none;padding:12px 20px;border-radius:10px;font-weight:bold">Play Again</button>';
+  document.body.appendChild(d);
 }
 </script>
 </body>
