@@ -27,12 +27,13 @@ def save_users():
         print("Save users error:", e)
 USERS = load_users()
 
+# EDITED: Added whack + trivia now works - 16 games total
 GAMES = [
   {"id":"chess","name":"Chess","emoji":"♟️","desc":"You vs AI"},
   {"id":"ludo","name":"Ludo King","emoji":"🎲","desc":"Computer / Local 2-4"},
   {"id":"snake","name":"Snake","emoji":"🐍","desc":"Real Snake"},
   {"id":"rps","name":"Rock Paper Scissors","emoji":"✂️","desc":"Turns + Spin"},
-  {"id":"whot","name":"Whot","emoji":"🃏","desc":"Naija Whot vs Computer"},
+  {"id":"whot","name":"Whot","emoji":"🃏","desc":"Whot vs Computer"},
   {"id":"tictactoe","name":"Tic Tac Toe","emoji":"❌","desc":"You vs Computer"},
   {"id":"memory","name":"Memory Match","emoji":"🧠","desc":"Find pairs"},
   {"id":"flappy","name":"Flappy Bird","emoji":"🐦","desc":"Tap to fly"},
@@ -41,8 +42,9 @@ GAMES = [
   {"id":"game2048","name":"2048","emoji":"🔢","desc":"Merge numbers"},
   {"id":"simon","name":"Simon Says","emoji":"🔴","desc":"Repeat colors"},
   {"id":"guess","name":"Guess Number","emoji":"🔢","desc":"Guess 1-100"},
-  {"id":"trivia","name":"Trivia Quiz","emoji":"❓","desc":"Naija Quiz"},
+  {"id":"trivia","name":"Trivia Quiz","emoji":"❓","desc":"General Knowledge Quiz"},
   {"id":"hangman","name":"Hangman","emoji":"🔤","desc":"Guess word"},
+  {"id":"whack","name":"Whack-a-Mole","emoji":"🔨","desc":"Tap the mole fast"},
 ]
 
 def is_valid_email(email):
@@ -226,7 +228,6 @@ def clear_chat():
     session.pop('messages',None)
     return redirect('/chat')
 
-# --- EDITED: Keeps email typed after error, so login.html value="{{ email }}" works ---
 @app.route('/login', methods=['GET','POST'])
 def login():
     error=None; show_register=False; show_forgot=False
@@ -248,7 +249,6 @@ def login():
             return redirect('/index')
     return render_template('login.html', error=error, show_register=show_register, show_forgot=show_forgot, email=typed_email)
 
-# --- EDITED: Keeps name + email typed after error, so register.html value="{{ name }}" / "{{ email }}" works ---
 @app.route('/register', methods=['GET','POST'])
 def register():
     error=None; show_login=False
