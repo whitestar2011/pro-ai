@@ -196,7 +196,6 @@ def admin():
 @login_required
 def chat():
     if 'messages' not in session:
-        # First message uses phone timezone if sent, else UTC
         tz = request.form.get('timezone','UTC') if request.method=='POST' else 'UTC'
         now = get_user_now(tz)
         session['messages']=[{"role":"ai","text":"Hello. I am Pro AI. How can I help you today?","time":now.strftime("%I:%M %p"),"date":now.strftime("%B %d, %Y"),"status":"seen"}]
@@ -229,39 +228,44 @@ def clear_chat():
     session.pop('messages',None)
     return redirect('/chat')
 
+# --- LOGIN FIXED: Tells you EXACTLY why it failed, no more silent loop ---
 @app.route('/login', methods=['GET','POST'])
 def login():
-    error=None
+    error=None; show_register=False; show_forgot=False
     if request.method=='POST':
         email=request.form.get('email','').strip().lower()
         pwd=request.form.get('password','')
         if not is_valid_email(email):
-            error="That email is not valid. Example: victor@gmail.com"
+            error="That email is not valid. Example: you@example.com"
+        elif email not in USERS:
+            error=f"No account found for {email}. You have not registered with this email before. Please create an account first."
+            show_register=True
+        elif USERS[email]['password'] != pwd:
+            error="Wrong password for this email. Please try again or reset your password."
+            show_forgot=True
         else:
-            user=USERS.get(email)
-            if user and user['password']==pwd:
-                session['user']=user['name'];session['user_email']=email
-                return redirect('/index')
-            else:
-                error="Account not found or wrong password. Register first or use Forgot Password."
-    return render_template('login.html', error=error)
+            session['user']=USERS[email]['name']; session['user_email']=email
+            return redirect('/index')
+    return render_template('login.html', error=error, show_register=show_register, show_forgot=show_forgot)
 
+# --- REGISTER FIXED: Tells you if email already exists ---
 @app.route('/register', methods=['GET','POST'])
 def register():
-    error=None
+    error=None; show_login=False
     if request.method=='POST':
         name=request.form.get('name','').strip()
         email=request.form.get('email','').strip().lower()
         pwd=request.form.get('password','')
         if not is_valid_email(email):
-            error="That email is not valid. Check it - e.g. victor@gmail.com"
+            error="That email is not valid. Check it - e.g. you@example.com"
         elif email in USERS:
-            error="This email already has an account. Please Login."
+            error=f"This email {email} already has an account. Please Login instead, do not register again."
+            show_login=True
         else:
-            session['pending_name']=name;session['pending_email']=email;session['pending_password']=pwd
+            session['pending_name']=name; session['pending_email']=email; session['pending_password']=pwd
             create_otp(email, "Registration")
             return redirect('/verify_otp')
-    return render_template('register.html', error=error)
+    return render_template('register.html', error=error, show_login=show_login)
 
 @app.route('/verify_otp', methods=['GET','POST'])
 def verify_otp():
@@ -285,9 +289,9 @@ def verify_otp():
             purpose=session.get('otp_purpose')
             if purpose=="Registration":
                 email=session.get('pending_email')
-                USERS[email]={"name":session.get('pending_name','Victor'),"password":session.get('pending_password','')}
+                USERS[email]={"name":session.get('pending_name','User'),"password":session.get('pending_password','')}
                 save_users()
-                session['user']=session.get('pending_name','Victor');session['user_email']=email
+                session['user']=session.get('pending_name','User');session['user_email']=email
                 session.pop('pending_name',None);session.pop('pending_email',None);session.pop('pending_password',None)
                 return redirect('/index')
             elif purpose in ["Forgot Password","Reset Password"]:
@@ -308,6 +312,9 @@ def forgot_password():
         if not is_valid_email(email):
             error="That email is not valid."
             return render_template('forgot_password.html', error=error)
+        if email not in USERS:
+            error=f"No account found for {email}. Please register first."
+            return render_template('forgot_password.html', error=error)
         session['pending_email']=email
         create_otp(email, "Forgot Password")
         return redirect('/verify_otp')
@@ -322,7 +329,7 @@ def reset_password():
             if email in USERS:
                 USERS[email]['password']=pwd
             else:
-                USERS[email]={"name":session.get('user','Victor'),"password":pwd}
+                USERS[email]={"name":session.get('user','User'),"password":pwd}
             save_users()
         session.pop('otp_code',None);session['otp_used']=True
         return redirect('/login')
@@ -342,7 +349,7 @@ def set_password():
             if email in USERS:
                 USERS[email]['password']=pwd
             else:
-                USERS[email]={"name":session.get('user','Victor'),"password":pwd}
+                USERS[email]={"name":session.get('user','User'),"password":pwd}
             save_users()
         session.pop('otp_code',None);session['otp_used']=True
         return redirect('/login')
@@ -368,7 +375,12 @@ def profile():
 @login_required
 def edit_profile():
     if request.method=='POST':
-        session['user']=request.form.get('name','User')
+        new_name=request.form.get('name','User').strip()
+        session['user']=new_name
+        email=session.get('user_email')
+        if email and email in USERS:
+            USERS[email]['name']=new_name
+            save_users()
         return redirect('/profile')
     return render_template('edit_profile.html', user=session.get('user','User'))
 @app.route('/settings', methods=['GET','POST'])
