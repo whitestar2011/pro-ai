@@ -1,1 +1,42 @@
-{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>🔢 2048 - Simple</h2><p>Use arrow keys. Combine same numbers.</p><div id="g2048" style="display:grid;grid-template-columns:repeat(4,60px);gap:6px"></div><p id="s2048"></p><script>let g=Array(16).fill(0);function spawn(){let e=g.map((v,i)=>v==0?i:-1).filter(v=>v>=0);if(e.length)g[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4}function draw(){let d=document.getElementById('g2048');d.innerHTML='';g.forEach(v=>{let b=document.createElement('div');b.style.cssText='height:60px;background:#202c33;display:flex;align-items:center;justify-content:center;font-weight:bold;border-radius:8px';b.innerText=v||'';d.appendChild(b)});}spawn();spawn();draw();document.addEventListener('keydown',e=>{let moved=false;for(let r=0;r<4;r++){let row=g.slice(r*4,r*4+4).filter(v=>v);for(let i=0;i<row.length-1;i++){if(row[i]==row[i+1]){row[i]*=2;row.splice(i+1,1);}}while(row.length<4)row.push(0);for(let c=0;c<4;c++){if(g[r*4+c]!=row[c])moved=true;g[r*4+c]=row[c];}}if(moved){spawn();draw();}});</script>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<a href="/games">← Games</a><h2>🔢 2048</h2>
+<p>Score: <b id="score2048">0</b> | Best: <b id="best2048">0</b></p>
+<p style="color:#aaa;font-size:13px">Swipe on phone or use arrow keys. Combine same numbers. Reach 2048 to WIN!</p>
+<div id="g2048" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:340px;background:#1a1a1a;padding:8px;border-radius:12px;touch-action:none"></div>
+<p id="s2048" style="font-weight:bold"></p>
+<div style="display:grid;grid-template-columns:repeat(3,60px);gap:6px;justify-content:center;margin-top:10px">
+<span></span><button onclick="move2048('up')" style="font-size:22px">↑</button><span></span>
+<button onclick="move2048('left')" style="font-size:22px">←</button><button onclick="move2048('down')" style="font-size:22px">↓</button><button onclick="move2048('right')" style="font-size:22px">→</button>
+</div>
+<button onclick="reset2048()" style="width:100%;margin-top:12px;background:#333">↻ New Game</button>
+<script>
+let g=[], score=0, ended=false, best=parseInt(localStorage.getItem('game2048Best')||'0');
+document.getElementById('best2048').textContent=best;
+function reset2048(){ g=Array(16).fill(0); score=0; ended=false; document.getElementById('s2048').textContent=''; spawn(); spawn(); draw2048(); }
+function spawn(){ let e=g.map((v,i)=>v==0?i:-1).filter(v=>v>=0); if(e.length) g[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4; }
+function colors(v){ return {0:'#2a2a2a',2:'#eee4da',4:'#ede0c8',8:'#f2b179',16:'#f59563',32:'#f67c5f',64:'#f65e3b',128:'#edcf72',256:'#edcc61',512:'#edc850',1024:'#edc53f',2048:'#edc22e'}[v]||'#3c3a32'; }
+function draw2048(){ let d=document.getElementById('g2048'); d.innerHTML=''; g.forEach(v=>{ let b=document.createElement('div'); b.style.cssText='height:70px;background:'+colors(v)+';color:'+(v<=4?'#776e65':'white')+';display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:22px;border-radius:8px'; b.innerText=v||''; d.appendChild(b); }); document.getElementById('score2048').textContent=score; if(score>best){ best=score; localStorage.setItem('game2048Best',best); document.getElementById('best2048').textContent=best; } }
+function slide(row){ let arr=row.filter(v=>v); for(let i=0;i<arr.length-1;i++){ if(arr[i]==arr[i+1]){ arr[i]*=2; score+=arr[i]; arr.splice(i+1,1); } } while(arr.length<4) arr.push(0); return arr; }
+function move2048(dir){
+  if(ended) return; let old=g.slice(); let moved=false;
+  for(let i=0;i<4;i++){
+    let idx=[]; for(let j=0;j<4;j++){ idx.push(dir=='left'? i*4+j : dir=='right'? i*4+3-j : dir=='up'? j*4+i : (3-j)*4+i); }
+    let row=idx.map(k=>g[k]); let nr=slide(row); idx.forEach((k,j)=>g[k]=nr[j]);
+  }
+  if(g.join(',')!==old.join(',')){ spawn(); draw2048(); check2048(); }
+}
+function check2048(){
+  if(g.includes(2048) && !ended){ ended=true; saveGameResult('game2048', true, score); showEndBanner(true,'You reached 2048!',score); document.getElementById('s2048').textContent='🎉 You reached 2048! YOU WIN!'; return; }
+  // Game over? No empty and no merges
+  let hasMove = g.includes(0);
+  for(let r=0;r<4;r++) for(let c=0;c<4;c++){ if(c<3 && g[r*4+c]==g[r*4+c+1]) hasMove=true; if(r<3 && g[r*4+c]==g[(r+1)*4+c]) hasMove=true; }
+  if(!hasMove && !ended){ ended=true; saveGameResult('game2048', false, score); showEndBanner(false,'No moves left',score); document.getElementById('s2048').textContent='No moves left. Game Over.'; }
+}
+document.addEventListener('keydown',e=>{ if(e.key=='ArrowLeft')move2048('left'); if(e.key=='ArrowRight')move2048('right'); if(e.key=='ArrowUp')move2048('up'); if(e.key=='ArrowDown')move2048('down'); });
+// Swipe
+let sx=0, sy=0; let box=document.getElementById('g2048');
+box.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+box.addEventListener('touchend',e=>{ let dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)>Math.abs(dy)){ move2048(dx>0?'right':'left'); } else { move2048(dy>0?'down':'up'); } },{passive:true});
+reset2048();
+</script>
+{% endblock %}
