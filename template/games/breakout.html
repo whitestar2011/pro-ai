@@ -1,1 +1,43 @@
-{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>🧱 Breakout</h2><canvas id="c" width="300" height="200" style="background:#0b141a"></canvas><p>Move with arrow keys</p><script>let x=150,px=120,vx=2,vy=-2,bx=150,by=150;document.addEventListener('keydown',e=>{if(e.key=='ArrowLeft')px-=15;if(e.key=='ArrowRight')px+=15});setInterval(()=>{let cv=document.getElementById('c'),ctx=cv.getContext('2d');bx+=vx;by+=vy;if(bx<0||bx>300)vx*=-1;if(by<0)vy*=-1;if(by>190){by=150;bx=150;vy=-2}if(by>170&&bx>px&&bx<px+60)vy=-2;ctx.clearRect(0,0,300,200);ctx.fillStyle='#00a884';ctx.fillRect(px,180,60,10);ctx.fillStyle='#ffd700';ctx.beginPath();ctx.arc(bx,by,8,0,7);ctx.fill();},30);</script>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<a href="/games">← Games</a><h2>🧱 Breakout</h2>
+<p>Score: <b id="bs">0</b> | Lives: <b id="bl">3</b> | Bricks left: <b id="bb">0</b></p>
+<canvas id="c" width="340" height="260" style="background:#0b141a;border-radius:12px;max-width:100%;display:block;margin:0 auto"></canvas>
+<p style="text-align:center;color:#aaa;font-size:12px">Move with D-Pad like Snake — or drag on canvas</p>
+<div style="display:grid;grid-template-columns:repeat(3,70px);gap:8px;justify-content:center;margin-top:14px">
+<span></span><span></span><span></span>
+<button onclick="movePaddle(-25)" style="background:#3b1a6b;border:2px solid #a78bfa;border-radius:12px;font-size:28px;padding:12px">‹</button>
+<button onclick="movePaddle(25)" style="background:#3b1a6b;border:2px solid #a78bfa;border-radius:12px;font-size:28px;padding:12px">›</button>
+<span></span>
+</div>
+<div style="display:flex;gap:8px;justify-content:center;margin-top:8px">
+<button onclick="startBreakout()" id="startBtn" style="background:#22c55e">▶ Start</button>
+<button onclick="location.reload()" style="background:#333">↻ Restart</button>
+</div>
+<p id="bmsg" style="text-align:center;font-weight:bold"></p>
+<script>
+let cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let px=140, bx=170, by=200, vx=2.5, vy=-2.5, score=0, lives=3, running=false, ended=false;
+let bricks=[]; function makeBricks(){ bricks=[]; let cols=6, rows=4; for(let r=0;r<rows;r++) for(let col=0;col<cols;col++){ bricks.push({x:10+col*55, y:20+r*22, w:48, h:16, alive:true, color:['#ef4444','#f59e0b','#22c55e','#3b82f6'][r]}); } document.getElementById('bb').textContent=bricks.length; }
+function movePaddle(d){ px=Math.max(0, Math.min(280, px+d)); }
+function startBreakout(){ if(ended) return; running=true; document.getElementById('startBtn').style.display='none'; }
+document.addEventListener('keydown',e=>{ if(e.key=='ArrowLeft') movePaddle(-20); if(e.key=='ArrowRight') movePaddle(20); if(e.key==' ') startBreakout(); });
+cv.addEventListener('touchmove',e=>{ let rect=cv.getBoundingClientRect(); px=Math.max(0, Math.min(280, e.touches[0].clientX-rect.left-30)); },{passive:true});
+cv.addEventListener('mousemove',e=>{ let rect=cv.getBoundingClientRect(); px=Math.max(0, Math.min(280, e.clientX-rect.left-30)); });
+function loop(){
+  ctx.clearRect(0,0,340,260);
+  bricks.forEach(b=>{ if(!b.alive) return; ctx.fillStyle=b.color; ctx.fillRect(b.x,b.y,b.w,b.h); });
+  ctx.fillStyle='#00a884'; ctx.fillRect(px,240,60,10);
+  ctx.fillStyle='#ffd700'; ctx.beginPath(); ctx.arc(bx,by,8,0,7); ctx.fill();
+  if(!running){ requestAnimationFrame(loop); return; }
+  bx+=vx; by+=vy;
+  if(bx<8||bx>332) vx*=-1;
+  if(by<8) vy*=-1;
+  if(by>232 && by<245 && bx>px && bx<px+60){ vy=-Math.abs(vy); let hit=(bx-(px+30))/30; vx=hit*3; }
+  bricks.forEach(b=>{ if(!b.alive) return; if(bx>b.x && bx<b.x+b.w && by>b.y && by<b.y+b.h){ b.alive=false; vy*=-1; score+=10; document.getElementById('bs').textContent=score; document.getElementById('bb').textContent=bricks.filter(x=>x.alive).length; } });
+  if(bricks.every(b=>!b.alive) && !ended){ ended=true; running=false; saveGameResult('breakout', true, score); showEndBanner(true,'You cleared all bricks!',score); document.getElementById('bmsg').textContent='🎉 You Win! All bricks cleared!'; return; }
+  if(by>260){ lives--; document.getElementById('bl').textContent=lives; if(lives<=0 && !ended){ ended=true; running=false; saveGameResult('breakout', false, score); showEndBanner(false,'Game Over - Ball lost',score); document.getElementById('bmsg').textContent='Game Over. Ball lost.'; return; } bx=170; by=200; vx=2.5; vy=-2.5; running=false; document.getElementById('startBtn').style.display='block'; document.getElementById('startBtn').textContent='▶ Continue'; }
+  requestAnimationFrame(loop);
+}
+makeBricks(); loop();
+</script>
+{% endblock %}
