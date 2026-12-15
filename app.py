@@ -27,7 +27,6 @@ def save_users():
         print("Save users error:", e)
 USERS = load_users()
 
-# FIXED: 18 games - Old 17 + Puzzle - Dead Ash KEPT
 GAMES = [
   {"id":"chess","name":"Chess","emoji":"♟️","desc":"You vs AI"},
   {"id":"ludo","name":"Ludo King","emoji":"🎲","desc":"Computer / Local 2-4"},
@@ -111,6 +110,8 @@ def create_otp(email, purpose):
     session.modified = True
     return otp
 def check_otp(entered):
+    if session.get('otp_attempts', 0) >= 3:
+        return False, "Too many wrong tries. Request a new code."
     if session.get('otp_used'):
         return False, "This code has already been used. Request a new one."
     if time.time() > session.get('otp_expires', 0):
@@ -119,6 +120,8 @@ def check_otp(entered):
         session['otp_attempts'] = session.get('otp_attempts', 0) + 1
         session.modified = True
         left = max(0, 3 - session['otp_attempts'])
+        if left == 0:
+            return False, "Too many wrong tries. Request a new code."
         return False, f"Wrong code. {left} tries left."
     session['otp_used'] = True
     session.modified = True
@@ -257,6 +260,8 @@ def chat():
                     m['status']='seen'
             now2 = get_user_now(user_tz)
             session['messages'].append({"role":"ai","text":reply,"time":now2.strftime("%I:%M %p"),"date":now2.strftime("%B %d, %Y"),"status":"seen"})
+            if len(session['messages']) > 20:
+                session['messages'] = session['messages'][-20:]
             session.modified=True
             return jsonify({'reply': reply, 'messages': session['messages']})
     return render_template('chat.html', messages=session.get('messages',[]), user=session.get('user','User'))
@@ -266,7 +271,7 @@ def chat():
 def clear_chat():
     session.pop('messages',None)
     return redirect('/chat')
-
+    
 @app.route('/login', methods=['GET','POST'])
 def login():
     error=None; show_register=False; show_forgot=False
@@ -338,7 +343,6 @@ def verify_otp():
             elif purpose in ["Forgot Password","Reset Password"]:
                 return redirect('/reset_password')
             elif purpose in ["Set Password","Change Password"]:
-                # FIXED: If password was already typed in set_password, save it now - don't ask twice
                 pending_pwd = session.pop('pending_new_password', None)
                 if pending_pwd:
                     email2 = session.get('pending_email') or session.get('user_email')
@@ -349,6 +353,7 @@ def verify_otp():
                             USERS[email2] = {"name": session.get('user','User'), "password": pending_pwd}
                         save_users()
                     session.pop('otp_code', None)
+                    session['otp_used']=False
                     return redirect('/login')
                 return redirect('/set_password')
             elif purpose=="App Lock":
@@ -373,9 +378,10 @@ def forgot_password():
         return redirect('/verify_otp')
     return render_template('forgot_password.html', error=error)
 
-# FIXED: reset_password - now checks confirm + min 6, same bug as set_password
 @app.route('/reset_password', methods=['GET','POST'])
 def reset_password():
+    if not session.get('otp_used'):
+        return redirect('/forgot_password')
     error=None
     if request.method=='POST':
         pwd=request.form.get('password','')
@@ -393,11 +399,11 @@ def reset_password():
             else:
                 USERS[email]={"name":session.get('user','User'),"password":pwd}
             save_users()
-        session.pop('otp_code',None);session['otp_used']=True
+        session.pop('otp_code',None);session['otp_used']=False
+        session.pop('pending_email',None)
         return redirect('/login')
     return render_template('reset_password.html', error=error)
 
-# FIXED: set_password - checks confirm + min 6 + saves first password so OTP doesn't lose it
 @app.route('/set_password', methods=['GET','POST'])
 def set_password():
     error=None
@@ -425,7 +431,8 @@ def set_password():
             else:
                 USERS[email]={"name":session.get('user','User'),"password":pwd}
             save_users()
-        session.pop('otp_code',None);session['otp_used']=True
+        session.pop('otp_code',None);session['otp_used']=False
+        session.pop('pending_new_password',None)
         return redirect('/login')
     return render_template('set_password.html', error=error)
 
@@ -445,9 +452,9 @@ def edit_profile():
         new_name=request.form.get('name','User').strip()
         session['user']=new_name
         email=session.get('user_email')
-    if email and email in USERS:
-        USERS[email]['name']=new_name
-        save_users()
+        if email and email in USERS:
+            USERS[email]['name']=new_name
+            save_users()
         return redirect('/profile')
     return render_template('edit_profile.html', user=session.get('user','User'))
 @app.route('/settings', methods=['GET','POST'])
