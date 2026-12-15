@@ -39,7 +39,7 @@ GAMES = [
   {"id":"flappy","name":"Flappy Bird","emoji":"🐦","desc":"Tap to fly"},
   {"id":"breakout","name":"Breakout","emoji":"🧱","desc":"Break bricks"},
   {"id":"minesweeper","name":"Minesweeper","emoji":"💣","desc":"Avoid bombs"},
-  {"id":"game2048","name":"2048","emoji":"🔢","desc":"Merge numbers"},
+  {"id":"2048","name":"2048","emoji":"🔢","desc":"Merge numbers"},
   {"id":"simon","name":"Simon Says","emoji":"🔴","desc":"Repeat colors"},
   {"id":"guess","name":"Guess Number","emoji":"🔢","desc":"Guess 1-100"},
   {"id":"trivia","name":"Trivia Quiz","emoji":"❓","desc":"General Knowledge Quiz"},
