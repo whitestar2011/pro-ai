@@ -1,29 +1,177 @@
 {% extends "layout.html" %}{% block content %}
+<style>
+.wh-table{background:#0a5a2a;border-radius:16px;padding:14px;max-width:420px;margin:0 auto;text-align:center}
+.wh-card{width:72px;height:104px;background:white;border-radius:10px;position:relative;box-shadow:0 4px 10px rgba(0,0,0,.4);cursor:pointer;flex:none;border:2px solid #ddd;display:flex;flex-direction:column;justify-content:space-between;padding:6px;box-sizing:border-box}
+.wh-card.playable{border:3px solid #22c55e;box-shadow:0 0 12px #22c55e}
+.wh-card.not-playable{opacity:.6}
+.wh-card .corner{font-size:16px;font-weight:900;line-height:1;text-align:left}
+.wh-card .corner.b{transform:rotate(180deg);text-align:right}
+.wh-card .middle{font-size:32px;text-align:center;line-height:1}
+.wh-card .label{font-size:8px;font-weight:900;text-align:center;color:#333;line-height:1}
+.wh-back{width:52px;height:76px;background:repeating-linear-gradient(45deg,#b91c1c 0 6px,#7f1d1d 6px 12px);border-radius:8px;border:3px solid white;box-shadow:0 3px 8px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:20px;color:white;flex:none}
+.wh-center{width:92px;height:132px;background:white;border-radius:12px;margin:0 auto;box-shadow:0 6px 16px rgba(0,0,0,.5);display:flex;flex-direction:column;justify-content:space-between;padding:8px;box-sizing:border-box;border:3px solid #facc15}
+.wh-center .corner{font-size:22px;font-weight:900}
+.wh-center .middle{font-size:44px}
+.wh-center .label{font-size:10px;font-weight:900}
+</style>
+
 <div style="text-align:center"><a href="/games">← Games</a><h2>🃏 Naija Whot - You vs Computer</h2>
-<p id="info">Your turn! Tap a card that matches number or shape.</p>
-<p>Center Card: <span id="center" style="font-size:40px">🃏</span> <span id="centerText"></span></p>
-<p>Computer has: <span id="compCount">5</span> cards</p>
-<h3>Your Cards (Tap to Play)</h3>
-<div id="hand" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div><br>
-<button onclick="drawCard()">🃏 Draw Card</button>
-<button onclick="location.reload()">↻ New Game</button>
-<p style="font-size:12px;color:#aaa">Rules: Match number OR shape. 1 = Hold On, 2 = Pick 2, 5 = Pick 3, 8 = Suspension, 14 = General Market, 20 = Whot! Call shape.</p>
+<p id="info" style="font-weight:bold">Your turn! Tap a card that matches number or shape.</p>
 </div>
-<div id="endScreen" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.92);z-index:9999;text-align:center;padding:20px"><div style="font-size:70px">👑</div><h1 id="endTitle" style="color:#facc15">NEW HIGH SCORE!</h1><p style="color:#aaa">FINAL SCORE</p><div id="endScore" style="font-size:80px;color:#22d3ee">0</div><div id="endStats" style="background:#111;padding:15px;border-radius:15px;max-width:340px;margin:15px auto;text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:12px"></div><button onclick="playAgain()" style="background:linear-gradient(90deg,#22d3ee,#22c55e);width:100%;max-width:340px;padding:16px;font-size:20px">↻ PLAY AGAIN</button><br><br><a href="/games" style="color:#60a5fa">🏠 MAIN MENU</a><br><a href="/stats" style="color:#facc15">📊 VIEW STATISTICS</a></div>
+
+<div class="wh-table">
+  <!-- COMPUTER - Face-down cards, you see BACKS not their cards -->
+  <p style="color:white;margin:0">💻 Computer - <b id="compCount">5</b> cards (face down)</p>
+  <div id="compHand" style="display:flex;gap:6px;justify-content:center;margin:8px 0;flex-wrap:wrap"></div>
+
+  <!-- CENTER CARD - Real visual card -->
+  <div style="background:rgba(0,0,0,.3);border-radius:12px;padding:12px;margin:10px 0">
+    <p style="color:#facc15;margin:0;font-size:13px">CENTER CARD</p>
+    <div id="centerCard"></div>
+    <p style="color:white;margin:6px 0 0">Called Shape: <b id="calledShape" style="color:#facc15">Any</b> | <span id="pending" style="color:#f87171;font-weight:bold"></span></p>
+    <p style="color:#ccc;margin:4px 0;font-size:12px">Deck: <b id="deckCount">0</b> cards left</p>
+  </div>
+
+  <!-- YOUR CARDS - Real visual cards -->
+  <p style="color:white;margin:0">👤 Your Cards (<span id="myCount">0</span>) - Tap a glowing card to play</p>
+  <div id="hand" style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap;overflow-x:auto;padding:6px"></div>
+</div>
+
+<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+<button onclick="drawCard()" style="background:#2563eb">🃏 Draw / Pick</button>
+<button onclick="location.reload()" style="background:#333">↻ New Game</button>
+</div>
+
+<div style="background:#111;padding:12px;border-radius:12px;margin:14px auto;text-align:left;font-size:13px;color:#aaa;max-width:420px">
+<b style="color:white">Naija Whot Rules:</b><br>
+• Match number OR shape, or play <b>20 Whot</b><br>
+• <b>1 = Hold On</b> - play again<br>
+• <b>2 = Pick 2</b> - next player picks 2, unless they also play 2<br>
+• <b>5 = Pick 3</b> - next player picks 3, unless they also play 5<br>
+• <b>8 = Suspension</b> - next player misses turn<br>
+• <b>14 = General Market</b> - EVERYONE picks 1<br>
+• <b>20 = Whot!</b> - Call any shape: I Need 🔺 ⭐ ⚪ ✚ ■<br>
+• First to finish all cards WINS
+</div>
+
+<div id="shapeModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;align-items:center;justify-content:center;flex-direction:column">
+<h2 style="color:white">You played WHOT 20! Call a shape:</h2>
+<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+<button onclick="chooseShape('🔺')" style="font-size:30px;background:white">🔺<br><span style="font-size:13px">Triangle</span></button>
+<button onclick="chooseShape('⭐')" style="font-size:30px;background:white">⭐<br><span style="font-size:13px">Star</span></button>
+<button onclick="chooseShape('⚪')" style="font-size:30px;background:white">⚪<br><span style="font-size:13px">Circle</span></button>
+<button onclick="chooseShape('✚')" style="font-size:30px;background:white">✚<br><span style="font-size:13px">Cross</span></button>
+<button onclick="chooseShape('■')" style="font-size:30px;background:white">■<br><span style="font-size:13px">Square</span></button>
+</div>
+<p style="color:#aaa">I Need...</p>
+</div>
+
 <script>
-function showEndScreen(t,s,stats){let hsKey='hs_'+location.pathname;let old=parseInt(localStorage.getItem(hsKey)||'0');if(s>old)localStorage.setItem(hsKey,s);document.getElementById('endTitle').innerText=s>old?'👑 NEW HIGH SCORE!':'🏁 GAME OVER';document.getElementById('endScore').innerText=s;document.getElementById('endStats').innerHTML=stats.map(x=>`<div>${x[0]} ${x[1]}<br><b style="color:#38bdf8">${x[2]}</b></div>`).join('');document.getElementById('endScreen').style.display='block';}
-function playAgain(){location.reload();}
-let shapes=['🔺','⭐','⚪','✚','■']; let deck=[], hand=[], comp=[], center=null, turn='you';
-function makeDeck(){deck=[];for(let sh of shapes){for(let n of [1,2,3,4,5,6,7,8,10,11,12,13,14]) deck.push({n,sh});}deck.push({n:20,sh:'🃏'},{n:20,sh:'🃏'});deck.sort(()=>Math.random()-0.5);}
-function cardStr(c){return c.n==20?'WHOT 20':c.n+' '+c.sh}
-function draw(){if(deck.length==0)makeDeck();return deck.pop();}
-function start(){makeDeck();hand=[];comp=[];for(let i=0;i<5;i++){hand.push(draw());comp.push(draw());}center=draw();render();}
-function render(){document.getElementById('center').innerText=center.sh;document.getElementById('centerText').innerText=cardStr(center);document.getElementById('compCount').innerText=comp.length;document.getElementById('info').innerText=turn=='you'?'Your turn! Tap a matching card.':'Computer is thinking...';document.getElementById('hand').innerHTML=hand.map((c,i)=>`<button onclick="playCard(${i})" style="font-size:20px;padding:12px;background:${c.n==20?'gold':'#222'};color:${c.n==20?'black':'white'}">${cardStr(c)}</button>`).join(' ');}
-function canPlay(c){return c.n==20||c.n==center.n||c.sh==center.sh}
-function playCard(i){if(turn!='you')return;let c=hand[i];if(!canPlay(c)){alert('Cannot play! Match number '+center.n+' or shape '+center.sh+' or play 20 Whot!');return}hand.splice(i,1);center=c;checkWin();turn='comp';render();setTimeout(compMove,800);}
-function drawCard(){if(turn!='you')return;hand.push(draw());turn='comp';render();setTimeout(compMove,600);}
-function compMove(){let idx=comp.findIndex(c=>canPlay(c));if(idx>=0){center=comp.splice(idx,1)[0];}else{comp.push(draw());}checkWin();turn='you';render();}
-function checkWin(){if(hand.length==0){showEndScreen('Whot',100,[['🏆','WINNER','You'],['🃏','CARDS LEFT','0'],['🤖','COMPUTER',comp.length],['⏱️','GAME','Whot'],['⚡','DIFFICULTY','Normal']]);}if(comp.length==0){showEndScreen('Whot',0,[['🏆','WINNER','Computer'],['🃏','YOUR CARDS',hand.length],['🤖','COMPUTER','0'],['⏱️','GAME','Whot'],['⚡','DIFFICULTY','Normal']]);}}
+let shapes=['🔺','⭐','⚪','✚','■'];
+let shapeColor={'🔺':'#dc2626','⭐':'#eab308','⚪':'#2563eb','✚':'#16a34a','■':'#7c3aed','🃏':'#b45309'};
+let shapeName={'🔺':'Triangle','⭐':'Star','⚪':'Circle','✚':'Cross','■':'Square','🃏':'Whot'};
+let deck=[], hand=[], comp=[], center=null, turn='you', pendingPick=0, pendingType='', calledShape='Any', suspended=false, ended=false, waitingWhot=false;
+
+function makeDeck(){ deck=[]; for(let sh of shapes){ for(let n of [1,2,3,4,5,6,7,8,10,11,12,13,14]) deck.push({n,sh}); } deck.push({n:20,sh:'🃏'},{n:20,sh:'🃏'}); deck.sort(()=>Math.random()-0.5); }
+function cardLabel(c){
+  if(c.n==20) return 'WHOT';
+  if(c.n==1) return 'HOLD ON';
+  if(c.n==2) return 'PICK 2';
+  if(c.n==5) return 'PICK 3';
+  if(c.n==8) return 'SUSPENSION';
+  if(c.n==14) return 'MARKET';
+  return shapeName[c.sh];
+}
+function cardColor(c){
+  if(c.n==20) return '#b45309';
+  if(c.n==1) return '#16a34a';
+  if(c.n==2) return '#dc2626';
+  if(c.n==5) return '#ea580c';
+  if(c.n==8) return '#2563eb';
+  if(c.n==14) return '#7c3aed';
+  return shapeColor[c.sh];
+}
+// REAL CARD DESIGN - white card, number corners, big shape middle
+function cardHTML(c, isCenter, playable){
+  let col = cardColor(c);
+  let label = cardLabel(c);
+  let big = c.n==20 ? '🃏' : c.sh;
+  let num = c.n==20 ? '20' : c.n;
+  let cls = isCenter ? 'wh-center' : 'wh-card' + (playable ? ' playable' : (playable===false ? ' not-playable' : ''));
+  return '<div class="'+cls+'" style="border-color:'+col+'">'
+    + '<div class="corner" style="color:'+col+'">'+num+'<br><span style="font-size:12px">'+big+'</span></div>'
+    + '<div class="middle">'+big+'</div>'
+    + '<div class="label" style="color:'+col+'">'+label+'</div>'
+    + '<div class="corner b" style="color:'+col+'">'+num+'<br><span style="font-size:12px">'+big+'</span></div>'
+    + '</div>';
+}
+function drawOne(){ if(deck.length==0) makeDeck(); return deck.pop(); }
+function start(){ makeDeck(); hand=[]; comp=[]; for(let i=0;i<5;i++){ hand.push(drawOne()); comp.push(drawOne()); } center=drawOne(); calledShape='Any'; render(); }
+function render(){
+  document.getElementById('centerCard').innerHTML = cardHTML(center, true, null);
+  document.getElementById('calledShape').innerText = calledShape;
+  document.getElementById('compCount').innerText = comp.length;
+  document.getElementById('deckCount').innerText = deck.length;
+  document.getElementById('myCount').textContent = hand.length;
+  document.getElementById('pending').innerText = pendingPick>0 ? '⚠️ You must Pick '+pendingPick+' or play '+pendingType+'!' : '';
+  document.getElementById('info').innerText = ended?'Game Over': turn=='you' ? (pendingPick>0 ? 'You must Pick '+pendingPick+' or play '+pendingType : 'Your turn! Tap a glowing card.') : 'Computer is thinking...';
+  // COMPUTER - Show BACKS only, not their real cards
+  document.getElementById('compHand').innerHTML = comp.map(()=>'<div class="wh-back">🃏</div>').join('');
+  // YOUR CARDS - Show REAL cards, glowing if playable
+  document.getElementById('hand').innerHTML = hand.map((c,i)=>{
+    let playable = canPlay(c);
+    return '<div onclick="playCard('+i+')" title="'+cardLabel(c)+'">'+cardHTML(c, false, playable)+'</div>';
+  }).join('');
+}
+function canPlay(c){
+  if(pendingPick>0){ return c.n==pendingTypeNum(); }
+  if(center.n==20) return c.sh==calledShape || c.n==20;
+  return c.n==20 || c.n==center.n || c.sh==center.sh;
+}
+function pendingTypeNum(){ return pendingType=='Pick 2' ? 2 : 5; }
+function playCard(i){
+  if(turn!='you' || ended || waitingWhot) return;
+  let c=hand[i];
+  if(!canPlay(c)){ alert('Cannot play! '+(pendingPick>0 ? 'You must Pick '+pendingPick+' or play '+pendingType : 'Match number '+center.n+' or shape '+shapeName[center.sh]+' (Called: '+calledShape+') or play 20 Whot!')); return; }
+  hand.splice(i,1);
+  applyCard(c, 'you');
+}
+function applyCard(c, who){
+  center=c; calledShape='Any';
+  if(c.n==20){
+    if(who=='you'){ waitingWhot=true; document.getElementById('shapeModal').style.display='flex'; return; }
+    else { calledShape=shapes[Math.floor(Math.random()*shapes.length)]; }
+  }
+  if(c.n==1){ afterPlay(who, true); return; }
+  if(c.n==2){ pendingPick+=2; pendingType='Pick 2'; }
+  if(c.n==5){ pendingPick+=3; pendingType='Pick 3'; }
+  if(c.n==8){ suspended=true; }
+  if(c.n==14){ hand.push(drawOne()); comp.push(drawOne()); }
+  afterPlay(who, false);
+}
+function chooseShape(sh){ calledShape=sh; waitingWhot=false; document.getElementById('shapeModal').style.display='none'; afterPlay('you', false); }
+function afterPlay(who, holdOn){
+  if(hand.length==0 && who=='you'){ ended=true; saveGameResult('whot', true, 100); showEndBanner(true,'You win Whot! You finished all cards!'); render(); return; }
+  if(comp.length==0 && who=='comp'){ ended=true; saveGameResult('whot', false, 0); showEndBanner(false,'Computer wins Whot.'); render(); return; }
+  if(holdOn){ turn=who; render(); if(who=='comp') setTimeout(compMove,800); return; }
+  if(suspended){ suspended=false; turn=who; render(); if(who=='comp') setTimeout(compMove,800); else alert('Computer is Suspended! Play again!'); return; }
+  turn = who=='you' ? 'comp' : 'you'; render();
+  if(turn=='comp') setTimeout(compMove,900);
+}
+function drawCard(){
+  if(turn!='you' || ended || waitingWhot) return;
+  if(pendingPick>0){ for(let k=0;k<pendingPick;k++) hand.push(drawOne()); pendingPick=0; pendingType=''; }
+  else hand.push(drawOne());
+  turn='comp'; render(); setTimeout(compMove,700);
+}
+function compMove(){
+  if(ended) return;
+  let idx=-1;
+  if(pendingPick>0){ idx=comp.findIndex(c=>c.n==pendingTypeNum()); if(idx>=0){ let c=comp.splice(idx,1)[0]; applyCard(c,'comp'); return; } else { for(let k=0;k<pendingPick;k++) comp.push(drawOne()); pendingPick=0; pendingType=''; turn='you'; render(); return; } }
+  idx=comp.findIndex(c=>canPlay(c));
+  if(idx>=0){ let c=comp.splice(idx,1)[0]; applyCard(c,'comp'); }
+  else { comp.push(drawOne()); turn='you'; render(); }
+}
 start();
 </script>
 {% endblock %}
