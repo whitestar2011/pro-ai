@@ -1,1 +1,37 @@
-{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>🎵 Simon</h2><p id="s">Tap Start, then repeat the colors</p><button onclick="startSimon()">Start</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button id="c0" onclick="press(0)" style="height:70px;background:#f15c6d">Red</button><button id="c1" onclick="press(1)" style="height:70px;background:#00a884">Green</button><button id="c2" onclick="press(2)" style="height:70px;background:#53bdeb">Blue</button><button id="c3" onclick="press(3)" style="height:70px;background:#ffd700;color:#000">Yellow</button></div><script>let seq=[],idx=0;function startSimon(){seq=[Math.floor(Math.random()*4)];idx=0;document.getElementById('s').innerText='Watch: '+seq.length+' colors';flash();}function flash(){let i=0;let t=setInterval(()=>{if(i>=seq.length){clearInterval(t);return}let b=document.getElementById('c'+seq[i]);b.style.opacity='0.3';setTimeout(()=>b.style.opacity='1',300);i++},600);}function press(n){if(n==seq[idx]){idx++;if(idx==seq.length){document.getElementById('s').innerText='Correct! Next round';seq.push(Math.floor(Math.random()*4));idx=0;setTimeout(flash,800);}}else{document.getElementById('s').innerText='Wrong! Tap Start again';seq=[];}}</script>{% endblock %}
+{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>🎵 Simon Says</h2>
+<p id="s">Tap Start, then repeat the colors. 🔊 Sound On</p>
+<p>Round: <b id="round">0</b> | Best: <b id="sbest">0</b></p>
+<button onclick="startSimon()" style="background:#22c55e">▶ Start</button>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-width:340px">
+<button id="c0" onclick="press(0)" style="height:90px;background:#ef4444;font-size:20px">🔴 Red</button>
+<button id="c1" onclick="press(1)" style="height:90px;background:#22c55e;font-size:20px">🟢 Green</button>
+<button id="c2" onclick="press(2)" style="height:90px;background:#3b82f6;font-size:20px">🔵 Blue</button>
+<button id="c3" onclick="press(3)" style="height:90px;background:#eab308;color:#111;font-size:20px">🟡 Yellow</button>
+</div>
+<p id="smsg" style="font-weight:bold"></p>
+<script>
+let seq=[], idx=0, round=0, best=parseInt(localStorage.getItem('simonBest')||'0');
+document.getElementById('sbest').textContent=best;
+let audioCtx=null;
+function playSound(color){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    let freq=[329.63, 261.63, 440.00, 392.00][color]; // Red=E, Green=C, Blue=A, Yellow=G - different note per color
+    let osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value=freq; osc.type='sine';
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime+0.4);
+    osc.start(); osc.stop(audioCtx.currentTime+0.4);
+  }catch(e){}
+}
+function flashColor(i){
+  let b=document.getElementById('c'+seq[i]); playSound(seq[i]); b.style.opacity='0.3'; b.style.transform='scale(0.95)';
+  setTimeout(()=>{ b.style.opacity='1'; b.style.transform='scale(1)'; },350);
+}
+function startSimon(){ seq=[Math.floor(Math.random()*4)]; idx=0; round=1; document.getElementById('round').textContent=round; document.getElementById('s').innerText='Watch: '+seq.length+' colors'; document.getElementById('smsg').textContent=''; flashSeq(); }
+function flashSeq(){ let i=0; let t=setInterval(()=>{ if(i>=seq.length){ clearInterval(t); return; } flashColor(i); i++; },650); }
+function press(n){
+  if(seq.length==0) return; playSound(n);
+  if(n==seq[idx]){ idx++; if(idx==seq.length){ document.getElementById('s').innerText='✅ Correct! Next round'; if(round>best){ best=round; localStorage.setItem('simonBest',best); document.getElementById('sbest').textContent=best; } if(round>=10){ saveGameResult('simon', true, round); showEndBanner(true,'Amazing! 10 rounds!',round); seq=[]; return; } seq.push(Math.floor(Math.random()*4)); idx=0; round++; document.getElementById('round').textContent=round; setTimeout(()=>{ document.getElementById('s').innerText='Watch: '+seq.length+' colors'; flashSeq(); },800); } }
+  else { document.getElementById('s').innerText='❌ Wrong! Tap Start again'; document.getElementById('smsg').textContent='Game Over at Round '+round; saveGameResult('simon', false, round); showEndBanner(false,'Wrong color - Round '+round, round); seq=[]; }
+}
+</script>{% endblock %}
