@@ -1,0 +1,85 @@
+{% extends "layout.html" %}
+{% block content %}
+<a href="/games">← Games</a>
+<h2 style="text-align:center">🔢 Guess Number</h2>
+<p style="text-align:center;color:#aaa">I'm thinking of a number 1 - 100.<br>You have <b>7 tries</b>. Get it to WIN.</p>
+
+<div style="max-width:360px;margin:14px auto;background:#1a1a1a;padding:16px;border-radius:14px;text-align:center">
+  <div style="font-size:60px" id="face">🤔</div>
+  <p style="font-size:18px;font-weight:bold" id="hint">Make your first guess!</p>
+  <p style="color:#aaa">Tries left: <b id="triesTxt">7</b> | Best: <b id="bestTxt">-</b></p>
+  <p style="color:#aaa;font-size:13px">Your guesses: <span id="historyTxt">-</span></p>
+  <input id="guessInput" type="number" min="1" max="100" placeholder="1 - 100" style="width:100%;margin:10px 0;text-align:center;font-size:22px;font-weight:bold">
+  <button onclick="makeGuess()" id="guessBtn" style="width:100%;background:#22c55e;font-size:18px;font-weight:bold">🎯 GUESS</button>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <button onclick="newGame()" style="flex:1;background:#2563eb">🔀 New Number</button>
+    <button onclick="location.reload()" style="flex:1;background:#333">↻ Restart</button>
+  </div>
+</div>
+<p id="msg" style="text-align:center;font-weight:bold"></p>
+<p style="text-align:center;color:#aaa;font-size:12px">Too High = Go Lower • Too Low = Go Higher • 7 tries only</p>
+
+<script>
+let secret = 0, tries = 7, ended = false, guesses = [];
+let best = parseInt(localStorage.getItem('guessBest')||'0');
+if(best) document.getElementById('bestTxt').textContent = best + ' tries left';
+function newGame(){
+  secret = Math.floor(Math.random()*100)+1;
+  tries = 7; ended = false; guesses = [];
+  document.getElementById('triesTxt').textContent = tries;
+  document.getElementById('historyTxt').textContent = '-';
+  document.getElementById('hint').textContent = 'Make your first guess!';
+  document.getElementById('face').textContent = '🤔';
+  document.getElementById('msg').textContent = '';
+  document.getElementById('guessInput').value = '';
+  document.getElementById('guessInput').disabled = false;
+  document.getElementById('guessBtn').disabled = false;
+}
+function makeGuess(){
+  if(ended) return;
+  let input = document.getElementById('guessInput');
+  let g = parseInt(input.value);
+  if(!g || g < 1 || g > 100){ document.getElementById('msg').textContent = 'Enter 1 - 100!'; return; }
+  if(guesses.includes(g)){ document.getElementById('msg').textContent = 'You already tried '+g+'! Try another.'; return; }
+  guesses.push(g);
+  document.getElementById('historyTxt').textContent = guesses.join(', ');
+  tries--;
+  document.getElementById('triesTxt').textContent = tries;
+  if(g === secret){
+    ended = true;
+    document.getElementById('face').textContent = '🎉';
+    document.getElementById('hint').textContent = 'You got it! Number was '+secret;
+    document.getElementById('msg').textContent = '🎉 YOU WIN in '+(7-tries)+' tries!';
+    // Best = most tries left
+    if(tries > best){ best = tries; localStorage.setItem('guessBest', best); document.getElementById('bestTxt').textContent = best + ' tries left'; }
+    document.getElementById('guessInput').disabled = true;
+    document.getElementById('guessBtn').disabled = true;
+    saveGameResult('guess', true, tries);
+    showEndBanner(true, 'You guessed '+secret+' in '+(7-tries)+' tries!', tries);
+    return;
+  }
+  if(tries <= 0){
+    ended = true;
+    document.getElementById('face').textContent = '💀';
+    document.getElementById('hint').textContent = 'Game Over! Number was '+secret;
+    document.getElementById('msg').textContent = '💀 You LOSE. Number was '+secret;
+    document.getElementById('guessInput').disabled = true;
+    document.getElementById('guessBtn').disabled = true;
+    saveGameResult('guess', false, 0);
+    showEndBanner(false, 'Number was '+secret, 0);
+    return;
+  }
+  if(g < secret){
+    document.getElementById('face').textContent = '📈';
+    document.getElementById('hint').textContent = g+' is TOO LOW! Go HIGHER ⬆️';
+  } else {
+    document.getElementById('face').textContent = '📉';
+    document.getElementById('hint').textContent = g+' is TOO HIGH! Go LOWER ⬇️';
+  }
+  document.getElementById('msg').textContent = '';
+  input.value = ''; input.focus();
+}
+document.getElementById('guessInput').addEventListener('keypress', (e)=>{ if(e.key==='Enter') makeGuess(); });
+newGame();
+</script>
+{% endblock %}
