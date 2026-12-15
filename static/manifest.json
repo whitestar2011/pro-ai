@@ -1,18 +1,20 @@
 {
-  "name": "Pro AI - Professor",
+  "name": "Pro AI",
   "short_name": "Pro AI",
-  "description": "prof.white-star's AI Assistant + 15 Games - Say Professor to wake",
+  "description": "Pro AI - Your Personal Assistant + 18 Games - Chat, Play, Learn Offline",
+  "id": "/",
+  "scope": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f0f0f",
   "theme_color": "#075e54",
-  "orientation": "portrait",
+  "orientation": "any",
   "icons": [
     {
       "src": "/static/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "/static/icon-512.png",
