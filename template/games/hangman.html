@@ -12,65 +12,126 @@
 .input-row{display:flex;gap:10px;margin:16px 0}
 .input-row input{flex:1;padding:16px;border-radius:12px;border:1px solid #333;background:#fff;color:#000;font-size:18px;text-align:center;text-transform:uppercase}
 .hint-box{background:#1a1a1a;padding:14px;border-radius:12px;text-align:center;color:#aaa;margin:10px 0}
+.key-btn{width:40px;height:40px;font-size:16px;font-weight:bold;border-radius:8px;background:#222;color:white;border:none;cursor:pointer}
+.key-btn:disabled{opacity:.4}
+.key-btn.correct{background:#22c55e}
+.key-btn.wrong{background:#ef4444}
 </style>
 <div style="display:flex;align-items:center;gap:10px">
   <a href="/games" style="color:#4ade80;font-size:18px">← Games</a>
   <h1 style="margin:0">🔤 Hangman</h1>
 </div>
 
-<!-- WORD - BIG, BOLD, TOP MIDDLE -->
 <div class="word-top">
   <div class="word" id="wordDisplay">_ _ _ _</div>
   <div style="color:#aaa;font-size:13px;margin-top:4px">Guess the word</div>
 </div>
 
-<!-- LIVES CHANGED TO GUESS = HEARTS, MAX 10 -->
 <div class="guess-bar">
   Guess = <span class="hearts" id="hearts">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</span> <span id="guessCount">10</span> left
 </div>
 <div style="text-align:center;color:#aaa">Used: <span id="usedLetters">-</span></div>
+<div style="text-align:center;color:#f59e0b;font-size:12px" id="levelTxt"></div>
 
 <div class="hint-box" id="hint">Hint: Loading...</div>
 
 <div class="input-row">
   <input id="letterInput" placeholder="Type a letter" maxlength="1">
-  <!-- WHITE COLORFUL CLOUD BUTTON -->
   <button class="cloud-btn" id="guessBtn">Guess</button>
 </div>
-<button onclick="location.reload()" style="width:100%;padding:14px;background:#333;color:white;border:none;border-radius:12px">New Word</button>
+
+<div id="keyboard" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:360px;margin:0 auto"></div>
+
+<button onclick="location.reload()" style="width:100%;padding:14px;background:#333;color:white;border:none;border-radius:12px;margin-top:12px">New Word</button>
 <div id="result" style="text-align:center;font-size:20px;font-weight:bold;margin:14px 0"></div>
 
 <script>
 const WORDS=[
-  {word:"GUITAR", hint:"A musical instrument with strings"},
-  {word:"PYTHON", hint:"A programming language, also a snake"},
-  {word:"PLANET", hint:"Earth is one"},
-  {word:"SCHOOL", hint:"Where you learn"},
-  {word:"FRIEND", hint:"Someone you trust"},
-  {word:"JOURNEY", hint:"A long trip"},
-  {word:"VICTORY", hint:"Winning"},
-  {word:"GARDEN", hint:"Where flowers grow"},
+  // YOUR OLD 12 - Easy
+  {word:"GUITAR", hint:"A musical instrument with strings", level:"Easy"},
+  {word:"PYTHON", hint:"A programming language, also a snake", level:"Easy"},
+  {word:"PLANET", hint:"Earth is one", level:"Easy"},
+  {word:"SCHOOL", hint:"Where you learn", level:"Easy"},
+  {word:"FRIEND", hint:"Someone you trust", level:"Easy"},
+  {word:"JOURNEY", hint:"A long trip", level:"Easy"},
+  {word:"VICTORY", hint:"Winning", level:"Easy"},
+  {word:"GARDEN", hint:"Where flowers grow", level:"Easy"},
+  {word:"ELEPHANT", hint:"Big animal with a trunk", level:"Easy"},
+  {word:"LAGOS", hint:"Big city in Nigeria", level:"Easy"},
+  {word:"FOOTBALL", hint:"You kick the ball", level:"Easy"},
+  {word:"COMPUTER", hint:"You are using one now", level:"Easy"},
+  // 20 NEW DIFFICULT WORDS
+  {word:"CHOCOLATE", hint:"Sweet brown food, made from cocoa", level:"Hard 🔥"},
+  {word:"ADVENTURE", hint:"An exciting journey with danger", level:"Hard 🔥"},
+  {word:"MYSTERY", hint:"Something you cannot explain", level:"Hard 🔥"},
+  {word:"KEYBOARD", hint:"You type on it", level:"Hard 🔥"},
+  {word:"JAZZ", hint:"Music with saxophone, hard letters J + Z", level:"Hard 🔥"},
+  {word:"QUIZ", hint:"A test with questions, has Q + Z", level:"Hard 🔥"},
+  {word:"PUZZLE", hint:"A game you solve with pieces", level:"Hard 🔥"},
+  {word:"OXFORD", hint:"Famous university city, has X", level:"Hard 🔥"},
+  {word:"ZEBRA", hint:"Black and white striped animal", level:"Hard 🔥"},
+  {word:"JUNGLE", hint:"Thick forest with wild animals, has J", level:"Hard 🔥"},
+  {word:"VAMPIRE", hint:"Drinks blood, comes out at night", level:"Hard 🔥"},
+  {word:"THUNDER", hint:"Loud sound after lightning", level:"Hard 🔥"},
+  {word:"BUTTERFLY", hint:"Colourful insect with wings", level:"Hard 🔥"},
+  {word:"CROCODILE", hint:"Big animal with sharp teeth, lives in river", level:"Hard 🔥"},
+  {word:"TELEPHONE", hint:"You use it to call people", level:"Hard 🔥"},
+  {word:"UNIVERSITY", hint:"Big school after secondary school", level:"Hard 🔥"},
+  {word:"EXPERIENCE", hint:"What you learn by doing things, has X", level:"Hard 🔥"},
+  {word:"CHAMPION", hint:"The winner, number 1", level:"Hard 🔥"},
+  {word:"WONDERFUL", hint:"Very good, amazing", level:"Hard 🔥"},
+  {word:"QUANTITY", hint:"How much of something, has Q", level:"Hard 🔥"},
 ];
 let pick=WORDS[Math.floor(Math.random()*WORDS.length)];
-let word=pick.word, guessed=new Set(), lives=10; // MAX 10
+let word=pick.word, guessed=new Set(), lives=10, ended=false;
 document.getElementById('hint').textContent="Hint: "+pick.hint;
+document.getElementById('levelTxt').textContent = pick.level === "Hard 🔥" ? "🔥 HARD WORD - Be careful!" : "⭐ Easy Word";
+
 function render(){
   let display=word.split('').map(ch=> guessed.has(ch)?ch:'_').join(' ');
   document.getElementById('wordDisplay').textContent=display;
-  document.getElementById('hearts').textContent='❤️'.repeat(lives);
-  document.getElementById('guessCount').textContent=lives;
+  document.getElementById('hearts').textContent='❤️'.repeat(Math.max(0,lives));
+  document.getElementById('guessCount').textContent=Math.max(0,lives);
   document.getElementById('usedLetters').textContent=[...guessed].join(', ')||'-';
-  if(!display.includes('_')){ document.getElementById('result').textContent='🎉 You Win! Word was '+word; document.getElementById('result').style.color='#22c55e'; }
-  if(lives<=0){ document.getElementById('result').textContent='Game Over. Word was '+word; document.getElementById('result').style.color='#ef4444'; document.getElementById('wordDisplay').textContent=word.split('').join(' '); }
+  let kb=document.getElementById('keyboard'); kb.innerHTML='';
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter=>{
+    let b=document.createElement('button');
+    b.className='key-btn' + (guessed.has(letter) ? (word.includes(letter) ? ' correct' : ' wrong') : '');
+    b.textContent=letter;
+    b.disabled=guessed.has(letter) || ended;
+    b.onclick=()=>guess(letter);
+    kb.appendChild(b);
+  });
+  if(!ended && !display.includes('_')){
+    ended=true;
+    document.getElementById('result').textContent='🎉 You Win! Word was '+word;
+    document.getElementById('result').style.color='#22c55e';
+    saveGameResult('hangman', true, lives);
+    showEndBanner(true, 'You guessed the word: '+word, lives);
+  }
+  if(!ended && lives<=0){
+    ended=true;
+    document.getElementById('result').textContent='Game Over. Word was '+word;
+    document.getElementById('result').style.color='#ef4444';
+    document.getElementById('wordDisplay').textContent=word.split('').join(' ');
+    saveGameResult('hangman', false, 0);
+    showEndBanner(false, 'Word was '+word, 0);
+  }
 }
-function guess(){
-  let inp=document.getElementById('letterInput'); let l=inp.value.toUpperCase().trim(); inp.value=''; inp.focus();
+function guess(letter){
+  if(ended) return;
+  let l = letter;
+  if(!l){
+    let inp=document.getElementById('letterInput');
+    l=inp.value.toUpperCase().trim();
+    inp.value=''; inp.focus();
+  }
   if(!l || guessed.has(l)) return;
   guessed.add(l);
   if(!word.includes(l)) lives--;
   render();
 }
-document.getElementById('guessBtn').onclick=guess;
+document.getElementById('guessBtn').onclick=()=>guess();
 document.getElementById('letterInput').addEventListener('keydown', e=>{ if(e.key==='Enter') guess(); });
 render();
 </script>
