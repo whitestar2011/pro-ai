@@ -1,1 +1,55 @@
-{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>🐦 Flappy</h2><canvas id="fc" width="300" height="300" style="background:#0b141a"></canvas><br><button onclick="jump()">Jump</button><p id="fs">Score: 0</p><script>let y=150,vy=0,px=260,score=0;function jump(){vy=-6}setInterval(()=>{let c=document.getElementById('fc'),x=c.getContext('2d');vy+=0.4;y+=vy;px-=3;if(px<0){px=260;score++;document.getElementById('fs').innerText='Score: '+score}if(y>290||y<0){y=150;vy=0;score=0} x.clearRect(0,0,300,300);x.fillStyle='#00a884';x.fillRect(px,0,20,100);x.fillRect(px,200,20,100);x.fillStyle='#ffd700';x.beginPath();x.arc(80,y,12,0,7);x.fill();},40);</script>{% endblock %}
+{% extends "layout.html" %}{% block content %}
+<a href="/games">← Games</a><h2>🐦 Flappy Bird</h2>
+<p style="text-align:center">Score: <b id="fs">0</b> | Best: <b id="fb">0</b></p>
+<canvas id="fc" width="340" height="380" style="background:linear-gradient(#87ceeb,#e0f6ff);border-radius:12px;display:block;margin:0 auto;max-width:100%"></canvas>
+<!-- BIG JUMP BUTTON - BOTTOM MIDDLE, EASY TO TOUCH -->
+<button onclick="jump()" id="jumpBtn" style="display:block;margin:16px auto 0;width:180px;height:80px;border-radius:50px;background:#facc15;color:#111;font-size:28px;font-weight:900;box-shadow:0 6px 0 #ca8a04;border:none">⬆️ JUMP ⬆️</button>
+<p style="text-align:center;color:#aaa;font-size:12px">Tap JUMP or tap canvas or press Space. Do NOT touch pipes!</p>
+<button onclick="startFlappy()" id="startFlappyBtn" style="display:block;margin:10px auto;background:#22c55e">▶ Start Game</button>
+<p id="fmsg" style="text-align:center;font-weight:bold"></p>
+<script>
+let cv=document.getElementById('fc'), ctx=cv.getContext('2d');
+let y=180, vy=0, pipes=[], score=0, best=parseInt(localStorage.getItem('flappyBest')||'0'), running=false, ended=false, frame=0;
+document.getElementById('fb').textContent=best;
+function jump(){ if(!running) return; vy=-7; }
+function startFlappy(){ y=180; vy=0; pipes=[]; score=0; ended=false; running=true; document.getElementById('fs').textContent='0'; document.getElementById('fmsg').textContent=''; document.getElementById('startFlappyBtn').style.display='none'; }
+cv.addEventListener('click', jump);
+document.addEventListener('keydown',e=>{ if(e.code=='Space'){ e.preventDefault(); jump(); } });
+function drawBird(){
+  // REAL BIRD: yellow body, white belly, orange beak, eye, wing
+  ctx.save(); ctx.translate(70, y);
+  ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.ellipse(0,0,22,16,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='white'; ctx.beginPath(); ctx.ellipse(-2,6,12,8,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f97316'; ctx.beginPath(); ctx.moveTo(18,-2); ctx.lineTo(32,2); ctx.lineTo(18,8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(10,-6,6,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='black'; ctx.beginPath(); ctx.arc(12,-6,2.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#eab308'; ctx.beginPath(); ctx.ellipse(-6,0,12,7,-0.4,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function loop(){
+  ctx.clearRect(0,0,340,380);
+  // Clouds
+  ctx.fillStyle='rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(80,60,20,0,Math.PI*2); ctx.arc(110,60,24,0,Math.PI*2); ctx.arc(260,40,18,0,Math.PI*2); ctx.fill();
+  // Pipes
+  pipes.forEach(p=>{
+    ctx.fillStyle='#22c55e'; ctx.fillRect(p.x,0,44,p.top); ctx.fillRect(p.x,p.top+110,44,380-p.top-110);
+    ctx.fillStyle='#16a34a'; ctx.fillRect(p.x-3,p.top-18,50,18); ctx.fillRect(p.x-3,p.top+110,50,18);
+  });
+  // Ground
+  ctx.fillStyle='#a16207'; ctx.fillRect(0,360,340,20);
+  drawBird();
+  if(!running){ requestAnimationFrame(loop); return; }
+  frame++; vy+=0.45; y+=vy;
+  if(frame%90==0){ let top=40+Math.random()*180; pipes.push({x:340, top:top, scored:false}); }
+  pipes.forEach(p=>{ p.x-=2.5; if(!p.scored && p.x+44<70){ p.scored=true; score++; document.getElementById('fs').textContent=score; if(score>best){ best=score; localStorage.setItem('flappyBest',best); document.getElementById('fb').textContent=best; } } });
+  pipes=pipes.filter(p=>p.x>-50);
+  // REAL COLLISION - no cheating through pipes
+  let hit=false;
+  if(y<0 || y>350) hit=true;
+  pipes.forEach(p=>{ if(70+18>p.x && 70-18<p.x+44){ if(y-16<p.top || y+16>p.top+110) hit=true; } });
+  if(hit && !ended){ ended=true; running=false; let won=score>=20; saveGameResult('flappy', won, score); showEndBanner(won,'Flappy finished',score); document.getElementById('fmsg').textContent='💥 Crashed! Score: '+score+' - Tap Start to try again'; document.getElementById('startFlappyBtn').style.display='block'; document.getElementById('startFlappyBtn').textContent='▶ Play Again'; }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+{% endblock %}
