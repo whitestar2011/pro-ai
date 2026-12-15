@@ -27,7 +27,7 @@ def save_users():
         print("Save users error:", e)
 USERS = load_users()
 
-# EDITED: Added whack + trivia now works - 16 games total
+# FIXED: 18 games - Old 17 + Puzzle - Dead Ash KEPT
 GAMES = [
   {"id":"chess","name":"Chess","emoji":"♟️","desc":"You vs AI"},
   {"id":"ludo","name":"Ludo King","emoji":"🎲","desc":"Computer / Local 2-4"},
@@ -45,6 +45,8 @@ GAMES = [
   {"id":"trivia","name":"Trivia Quiz","emoji":"❓","desc":"General Knowledge Quiz"},
   {"id":"hangman","name":"Hangman","emoji":"🔤","desc":"Guess word"},
   {"id":"whack","name":"Whack-a-Mole","emoji":"🔨","desc":"Tap the mole fast"},
+  {"id":"puzzle","name":"Puzzle Slider","emoji":"🧩","desc":"Levels 3x3, 4x4, 5x5"},
+  {"id":"deadash","name":"Dead Ash 3D","emoji":"🧟","desc":"Minecraft x Free Fire - Survival 3D"},
 ]
 
 def is_valid_email(email):
@@ -55,6 +57,15 @@ def login_required(f):
     def decorated(*args, **kwargs):
         if 'user' not in session and 'user_email' not in session and 'user_id' not in session:
             return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated
+
+# FIXED: admin_required RESTORED - New deleted it
+def admin_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not session.get('is_admin'):
+            return redirect('/login_password')
         return f(*args, **kwargs)
     return decorated
 
@@ -108,7 +119,9 @@ def check_otp(entered):
     if entered != session.get('otp_code'):
         session['otp_attempts'] = session.get('otp_attempts', 0) + 1
         session.modified = True
-        return False, f"Wrong code. {3 - session['otp_attempts']} tries left."
+        # FIXED: Never show negative tries left
+        left = max(0, 3 - session['otp_attempts'])
+        return False, f"Wrong code. {left} tries left."
     session['otp_used'] = True
     session.modified = True
     return True, "Verified!"
@@ -186,11 +199,41 @@ def stats():
 @login_required
 def dashboard():
     return render_template('dashboard.html', games=GAMES, user=session.get('user','User'))
+
+# ===== ADMIN - FULL, RESTORED =====
 @app.route('/admin')
 def admin():
     if not session.get('is_admin'):
         return redirect('/login_password')
-    return render_template('admin.html', games=GAMES)
+    # FIXED: Pass users + totals - New forgot these
+    return render_template('admin.html', games=GAMES, users=USERS, total_users=len(USERS), total_games=len(GAMES))
+@app.route('/admin/users')
+@admin_required
+def admin_users():
+    return render_template('admin.html', games=GAMES, users=USERS, total_users=len(USERS), total_games=len(GAMES))
+@app.route('/admin/delete_user/<email>')
+@admin_required
+def admin_delete_user(email):
+    if email in USERS:
+        del USERS[email]
+        save_users()
+    return redirect('/admin')
+@app.route('/admin/settings', methods=['GET','POST'])
+@admin_required
+def admin_settings():
+    if request.method=='POST':
+        session['app_name'] = request.form.get('app_name','Pro AI')
+        session['admin_announcement'] = request.form.get('announcement','')
+        session.modified = True
+        return redirect('/admin')
+    return render_template('admin.html', games=GAMES, users=USERS, total_users=len(USERS), total_games=len(GAMES))
+@app.route('/login_password', methods=['GET','POST'])
+def login_password():
+    if request.method=='POST':
+        if request.form.get('password')==ADMIN_PASSWORD:
+            session['is_admin']=True
+            return redirect('/admin')
+    return render_template('login_password.html')
 
 @app.route('/chat', methods=['GET','POST'])
 @login_required
@@ -357,13 +400,6 @@ def set_password():
         return redirect('/login')
     return render_template('set_password.html')
 
-@app.route('/login_password', methods=['GET','POST'])
-def login_password():
-    if request.method=='POST':
-        if request.form.get('password')==ADMIN_PASSWORD:
-            session['is_admin']=True
-            return redirect('/admin')
-    return render_template('login_password.html')
 @app.route('/logout')
 def logout():
     session.clear()
@@ -388,6 +424,11 @@ def edit_profile():
 @app.route('/settings', methods=['GET','POST'])
 @login_required
 def settings():
+    # FIXED: Actually save settings - New forgot this
+    if request.method=='POST':
+        session['dark_mode'] = request.form.get('dark_mode','on')
+        session['notifications'] = request.form.get('notifications','on')
+        session.modified = True
     return render_template('settings.html', user=session.get('user','User'))
 @app.route('/security')
 @login_required
