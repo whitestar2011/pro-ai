@@ -163,6 +163,17 @@ def get_ai_reply(msg, user_timezone="UTC"):
             print("Gemini error, using offline brain:", e)
     return get_offline_reply(msg, user_timezone)
 
+# PWA - Serve sw.js from root so scope is / not /static/
+@app.route('/sw.js')
+def sw():
+    return app.send_static_file('sw.js'), 200, {'Content-Type': 'application/javascript', 'Service-Worker-Allowed': '/'}
+@app.route('/.well-known/assetlinks.json')
+def assetlinks():
+    try:
+        return app.send_static_file('.well-known/assetlinks.json'), 200, {'Content-Type': 'application/json'}
+    except Exception:
+        return jsonify([]), 200
+
 @app.route('/')
 def splash():
     return render_template('splash.html')
@@ -271,7 +282,7 @@ def chat():
 def clear_chat():
     session.pop('messages',None)
     return redirect('/chat')
-    
+
 @app.route('/login', methods=['GET','POST'])
 def login():
     error=None; show_register=False; show_forgot=False
