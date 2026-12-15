@@ -1,1 +1,27 @@
-{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>💣 Minesweeper</h2><div id="ms" style="display:grid;grid-template-columns:repeat(6,45px);gap:4px"></div><p id="mst">Click to reveal. Avoid 💣</p><script>let mines=new Set();while(mines.size<5)mines.add(Math.floor(Math.random()*36));let d=document.getElementById('ms');for(let i=0;i<36;i++){let b=document.createElement('button');b.style.height='45px';b.onclick=()=>{if(mines.has(i)){b.innerText='💣';document.getElementById('mst').innerText='Boom! Game Over'}else{let cnt=[-7,-6,-5,-1,1,5,6,7].filter(o=>mines.has(i+o)).length;b.innerText=cnt||'✓';b.disabled=true}};d.appendChild(b);}</script>{% endblock %}
+{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>💣 Minesweeper - HARD</h2>
+<p>💣 20 mines | 10x10 | <span id="mst">Click to reveal. Long-press / Right-click to flag 🚩</span></p>
+<p>Flags: <b id="flagCount">0</b>/20 | Time: <b id="mtime">0s</b> | Revealed: <b id="revealed">0</b>/80</p>
+<div id="ms" style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:360px"></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button onclick="mode='reveal';document.getElementById('modeTxt').textContent='Mode: Reveal'" style="background:#22c55e">👆 Reveal Mode</button><button onclick="mode='flag';document.getElementById('modeTxt').textContent='Mode: Flag 🚩'" style="background:#f59e0b">🚩 Flag Mode</button></div>
+<p id="modeTxt" style="font-weight:bold">Mode: Reveal</p>
+<button onclick="location.reload()" style="width:100%;background:#333">↻ New Game</button>
+<script>
+let mode='reveal', mines=new Set(); while(mines.size<20) mines.add(Math.floor(Math.random()*100));
+let revealedSet=new Set(), flags=new Set(), ended=false, start=Date.now(), timer=setInterval(()=>{ if(!ended) document.getElementById('mtime').textContent=Math.floor((Date.now()-start)/1000)+'s'; },1000);
+function countNeighbors(i){ let r=Math.floor(i/10), c=i%10, cnt=0; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(dr==0&&dc==0) continue; let nr=r+dr, nc=c+dc; if(nr>=0&&nr<10&&nc>=0&&nc<10&&mines.has(nr*10+nc)) cnt++; } return cnt; }
+let d=document.getElementById('ms');
+for(let i=0;i<100;i++){
+  let b=document.createElement('button'); b.style.cssText='height:34px;font-size:14px;background:#333;color:white;border-radius:4px;padding:0';
+  b.onclick=()=>{
+    if(ended) return;
+    if(mode=='flag'){ if(revealedSet.has(i)) return; if(flags.has(i)){ flags.delete(i); b.innerText=''; } else { flags.add(i); b.innerText='🚩'; } document.getElementById('flagCount').textContent=flags.size; return; }
+    if(flags.has(i) || revealedSet.has(i)) return;
+    if(mines.has(i)){ b.innerText='💣'; b.style.background='#ef4444'; ended=true; document.getElementById('mst').innerText='💥 Boom! Game Over - You hit a mine!'; saveGameResult('minesweeper', false, 0); showEndBanner(false,'Boom! You hit a bomb.',0); mines.forEach(m=>{ d.children[m].innerText='💣'; }); return; }
+    revealedSet.add(i); let cnt=countNeighbors(i); b.innerText=cnt||''; b.disabled=true; b.style.background='#1a1a1a'; b.style.color=['','#3b82f6','#22c55e','#ef4444','#7c3aed','#f59e0b','#ec4899','#111','#111'][cnt]||'white';
+    document.getElementById('revealed').textContent=revealedSet.size;
+    if(revealedSet.size==80){ ended=true; clearInterval(timer); document.getElementById('mst').innerText='🎉 You Win! You cleared all safe cells!'; saveGameResult('minesweeper', true, 100); showEndBanner(true,'You cleared the minefield!',100); }
+  };
+  b.oncontextmenu=(e)=>{ e.preventDefault(); mode='flag'; b.click(); mode='reveal'; };
+  d.appendChild(b);
+}
+</script>{% endblock %}
