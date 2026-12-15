@@ -7,6 +7,7 @@
 .holes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:10px auto}
 .hole{background:#3a2a1a;border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:42px;cursor:pointer;border:3px solid #222}
 .hole.hit{background:#22c55e}
+.hole.bomb{background:#7f1d1d}
 #countdown{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;font-size:90px;font-weight:bold;z-index:999;color:white}
 </style>
 
@@ -22,7 +23,7 @@
   <div style="text-align:right">BEST<br><span class="big" id="best">0</span></div>
 </div>
 
-<p style="text-align:center;color:#aaa" id="status">Tap START, then tap the mole 🐹 as fast as you can!</p>
+<p style="text-align:center;color:#aaa" id="status">Tap START, then tap the mole 🐹 as fast as you can! Don't tap 💣! Get 15+ to WIN.</p>
 <button id="startBtn" onclick="startWhack()" style="display:block;margin:0 auto;padding:16px 32px;background:#22c55e;color:white;border:none;border-radius:12px;font-size:18px;font-weight:bold">▶ Start Game</button>
 
 <div class="holes" id="w"></div>
@@ -30,7 +31,7 @@
 <div id="countdown">3</div>
 
 <script>
-let score=0, timer=null, timeTimer=null, timeLeft=30, playing=false;
+let score=0, timer=null, timeTimer=null, timeLeft=30, playing=false, ended=false;
 let best=parseInt(localStorage.getItem('whackBest')||'0');
 document.getElementById('best').textContent=best;
 
@@ -39,7 +40,7 @@ for(let i=0;i<9;i++){
   let b=document.createElement('div');
   b.className='hole'; b.textContent='🕳️';
   b.onclick=()=>{
-    if(!playing) return;
+    if(!playing || ended) return;
     if(b.textContent==='🐹'){
       score++;
       document.getElementById('sc').textContent=score;
@@ -47,17 +48,25 @@ for(let i=0;i<9;i++){
       b.classList.add('hit');
       setTimeout(()=>{ b.textContent='🕳️'; b.classList.remove('hit'); },300);
       if(score>best){ best=score; localStorage.setItem('whackBest',best); document.getElementById('best').textContent=best; }
+    } else if(b.textContent==='💣'){
+      score=Math.max(0, score-2);
+      document.getElementById('sc').textContent=score;
+      document.getElementById('status').textContent='💣 Ouch! Bomb! -2 points';
+      b.textContent='💥';
+      b.classList.add('bomb');
+      setTimeout(()=>{ b.textContent='🕳️'; b.classList.remove('bomb'); },300);
     }
   };
   holesBox.appendChild(b);
 }
 
 function startWhack(){
-  // 3-SECOND COUNTDOWN like Snake
+  // 3-SECOND COUNTDOWN like Snake - from OLD version
   let cdEl=document.getElementById('countdown');
   cdEl.style.display='flex';
   let cd=3; cdEl.textContent=cd;
   document.getElementById('startBtn').style.display='none';
+  document.getElementById('status').textContent='Get ready...';
   let cdTimer=setInterval(()=>{
     cd--;
     if(cd>0){ cdEl.textContent=cd; }
@@ -71,18 +80,20 @@ function startWhack(){
 }
 
 function reallyStart(){
-  score=0; timeLeft=30; playing=true;
+  score=0; timeLeft=30; playing=true; ended=false;
   document.getElementById('sc').textContent='0';
   document.getElementById('timeLeft').textContent='30';
-  document.getElementById('status').textContent='Go! Tap the mole!';
+  document.getElementById('status').textContent='Go! Tap the mole! Avoid bombs!';
   clearInterval(timer); clearInterval(timeTimer);
 
-  // Mole pops up every 800ms
+  // Mole + Bomb pops up every 800ms
   timer=setInterval(()=>{
     let holes=document.querySelectorAll('.hole');
-    holes.forEach(h=>{ if(h.textContent==='🐹') h.textContent='🕳️'; });
+    holes.forEach(h=>{ if(h.textContent==='🐹' || h.textContent==='💣'){ h.textContent='🕳️'; h.classList.remove('hit','bomb'); } });
     let r=Math.floor(Math.random()*9);
-    holes[r].textContent='🐹';
+    // 20% bomb, 80% mole
+    if(Math.random()<0.2){ holes[r].textContent='💣'; holes[r].classList.add('bomb'); }
+    else { holes[r].textContent='🐹'; }
   },800);
 
   // 30 second game timer
@@ -90,9 +101,13 @@ function reallyStart(){
     timeLeft--;
     document.getElementById('timeLeft').textContent=timeLeft;
     if(timeLeft<=0){
-      clearInterval(timer); clearInterval(timeTimer); playing=false;
-      document.querySelectorAll('.hole').forEach(h=>h.textContent='🕳️');
-      document.getElementById('status').textContent='Time up! Your score: '+score;
+      clearInterval(timer); clearInterval(timeTimer); playing=false; ended=true;
+      document.querySelectorAll('.hole').forEach(h=>{ h.textContent='🕳️'; h.classList.remove('hit','bomb'); });
+      let won = score >= 15;
+      document.getElementById('status').textContent = won ? '🎉 You Win! Score: '+score : 'Time up! Score: '+score+' (Need 15 to Win)';
+      // FIX: Save WIN / LOSE + Show Banner
+      saveGameResult('whack', won, score);
+      showEndBanner(won, 'Whack-a-Mole finished - Score: '+score, score);
       document.getElementById('startBtn').textContent='▶ Play Again';
       document.getElementById('startBtn').style.display='block';
     }
