@@ -60,7 +60,6 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated
 
-# FIXED: admin_required RESTORED - New deleted it
 def admin_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
@@ -119,7 +118,6 @@ def check_otp(entered):
     if entered != session.get('otp_code'):
         session['otp_attempts'] = session.get('otp_attempts', 0) + 1
         session.modified = True
-        # FIXED: Never show negative tries left
         left = max(0, 3 - session['otp_attempts'])
         return False, f"Wrong code. {left} tries left."
     session['otp_used'] = True
@@ -200,12 +198,10 @@ def stats():
 def dashboard():
     return render_template('dashboard.html', games=GAMES, user=session.get('user','User'))
 
-# ===== ADMIN - FULL, RESTORED =====
 @app.route('/admin')
 def admin():
     if not session.get('is_admin'):
         return redirect('/login_password')
-    # FIXED: Pass users + totals - New forgot these
     return render_template('admin.html', games=GAMES, users=USERS, total_users=len(USERS), total_games=len(GAMES))
 @app.route('/admin/users')
 @admin_required
@@ -342,6 +338,18 @@ def verify_otp():
             elif purpose in ["Forgot Password","Reset Password"]:
                 return redirect('/reset_password')
             elif purpose in ["Set Password","Change Password"]:
+                # FIXED: If password was already typed in set_password, save it now - don't ask twice
+                pending_pwd = session.pop('pending_new_password', None)
+                if pending_pwd:
+                    email2 = session.get('pending_email') or session.get('user_email')
+                    if email2:
+                        if email2 in USERS:
+                            USERS[email2]['password'] = pending_pwd
+                        else:
+                            USERS[email2] = {"name": session.get('user','User'), "password": pending_pwd}
+                        save_users()
+                    session.pop('otp_code', None)
+                    return redirect('/login')
                 return redirect('/set_password')
             elif purpose=="App Lock":
                 return redirect('/index')
@@ -365,12 +373,21 @@ def forgot_password():
         return redirect('/verify_otp')
     return render_template('forgot_password.html', error=error)
 
+# FIXED: reset_password - now checks confirm + min 6, same bug as set_password
 @app.route('/reset_password', methods=['GET','POST'])
 def reset_password():
+    error=None
     if request.method=='POST':
         pwd=request.form.get('password','')
+        confirm=request.form.get('confirm','')
+        if confirm and pwd != confirm:
+            error="Passwords do not match!"
+            return render_template('reset_password.html', error=error)
+        if pwd and len(pwd) < 6:
+            error="Password must be at least 6 characters."
+            return render_template('reset_password.html', error=error)
         email=session.get('pending_email') or session.get('user_email')
-        if email:
+        if email and pwd:
             if email in USERS:
                 USERS[email]['password']=pwd
             else:
@@ -378,19 +395,31 @@ def reset_password():
             save_users()
         session.pop('otp_code',None);session['otp_used']=True
         return redirect('/login')
-    return render_template('reset_password.html')
+    return render_template('reset_password.html', error=error)
 
+# FIXED: set_password - checks confirm + min 6 + saves first password so OTP doesn't lose it
 @app.route('/set_password', methods=['GET','POST'])
 def set_password():
+    error=None
     if request.method=='POST':
+        typed=request.form.get('password','')
+        confirm=request.form.get('confirm','')
+        if typed and confirm and typed != confirm:
+            error="Passwords do not match!"
+            return render_template('set_password.html', error=error)
+        if typed and len(typed) < 6:
+            error="Password must be at least 6 characters."
+            return render_template('set_password.html', error=error)
+        if typed:
+            session['pending_new_password']=typed
         if not session.get('otp_used'):
             email=session.get('user_email') or session.get('pending_email','')
             if email and is_valid_email(email):
                 create_otp(email, "Set Password")
                 return redirect('/verify_otp')
-        pwd=request.form.get('password','')
+        pwd = session.pop('pending_new_password', None) or typed
         email=session.get('user_email') or session.get('pending_email')
-        if email:
+        if email and pwd:
             if email in USERS:
                 USERS[email]['password']=pwd
             else:
@@ -398,7 +427,7 @@ def set_password():
             save_users()
         session.pop('otp_code',None);session['otp_used']=True
         return redirect('/login')
-    return render_template('set_password.html')
+    return render_template('set_password.html', error=error)
 
 @app.route('/logout')
 def logout():
@@ -416,15 +445,14 @@ def edit_profile():
         new_name=request.form.get('name','User').strip()
         session['user']=new_name
         email=session.get('user_email')
-        if email and email in USERS:
-            USERS[email]['name']=new_name
-            save_users()
+    if email and email in USERS:
+        USERS[email]['name']=new_name
+        save_users()
         return redirect('/profile')
     return render_template('edit_profile.html', user=session.get('user','User'))
 @app.route('/settings', methods=['GET','POST'])
 @login_required
 def settings():
-    # FIXED: Actually save settings - New forgot this
     if request.method=='POST':
         session['dark_mode'] = request.form.get('dark_mode','on')
         session['notifications'] = request.form.get('notifications','on')
