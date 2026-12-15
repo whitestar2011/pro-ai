@@ -1,1 +1,25 @@
-{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>🧩 Puzzle Slider</h2><p>Tap a tile next to empty to slide. Get 1-8 in order.</p><div id="pz" style="display:grid;grid-template-columns:repeat(3,70px);gap:6px"></div><p id="ps"></p><script>let tiles=[1,2,3,4,5,6,7,8,''];function drawPuzzle(){let d=document.getElementById('pz');d.innerHTML='';tiles.forEach((v,i)=>{let b=document.createElement('button');b.style.height='70px';b.style.fontSize='22px';b.innerText=v;b.onclick=()=>{let e=tiles.indexOf('');if([e-1,e+1,e-3,e+3].includes(i)){[tiles[e],tiles[i]]=[tiles[i],tiles[e]];drawPuzzle();if(tiles.join(',')=='1,2,3,4,5,6,7,8,')document.getElementById('ps').innerText='You Solved It! 🎉';}};d.appendChild(b);});}tiles.sort(()=>Math.random()-.5);if(tiles.indexOf('')!=8){let e=tiles.indexOf('');[tiles[e],tiles[8]]=[tiles[8],tiles[e]];}drawPuzzle();</script>{% endblock %}
+{% extends "layout.html" %}{% block content %}<a href="/games">← Games</a><h2>🧩 Puzzle Slider</h2>
+<p>Level: <b id="lvlTxt">1 - Easy 3x3</b> | Moves: <b id="pm">0</b></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button onclick="setLevel(1)" style="background:#22c55e">Level 1 - Easy 3x3</button>
+<button onclick="setLevel(2)" style="background:#f59e0b">Level 2 - Medium 4x4</button>
+<button onclick="setLevel(3)" style="background:#ef4444">Level 3 - Hard 5x5</button>
+</div>
+<div style="display:flex;gap:8px;margin-top:8px"><button onclick="setMode('num')" style="background:#333">🔢 Numbers</button><button onclick="setMode('alpha')" style="background:#333">🔤 Letters</button></div>
+<p id="pHint" style="color:#aaa;font-size:13px">Tap a tile next to empty to slide. Get in order 1-8.</p>
+<div id="pz" style="display:grid;gap:6px;max-width:360px;margin-top:10px"></div>
+<p id="ps" style="font-weight:bold"></p>
+<button onclick="shufflePuzzle()" style="width:100%;background:#333">🔀 Shuffle</button>
+<script>
+let level=1, size=3, mode='num', tiles=[], moves=0, ended=false;
+function setLevel(l){ level=l; size=l==1?3:l==2?4:5; document.getElementById('lvlTxt').textContent=l==1?'1 - Easy 3x3':l==2?'2 - Medium 4x4':'3 - Hard 5x5'; shufflePuzzle(); }
+function setMode(m){ mode=m; drawPuzzle(); }
+function solvedArr(){ let a=[]; for(let i=1;i<size*size;i++) a.push(i); a.push(''); return a; }
+function shufflePuzzle(){ tiles=solvedArr(); moves=0; ended=false; document.getElementById('pm').textContent='0'; document.getElementById('ps').textContent=''; // Shuffle by random valid moves - always solvable
+  for(let k=0;k<200;k++){ let e=tiles.indexOf(''); let opts=[]; if(e%size>0) opts.push(e-1); if(e%size<size-1) opts.push(e+1); if(e>=size) opts.push(e-size); if(e<size*(size-1)) opts.push(e+size); let pick=opts[Math.floor(Math.random()*opts.length)]; [tiles[e],tiles[pick]]=[tiles[pick],tiles[e]]; }
+  drawPuzzle();
+}
+function label(v){ if(v==='') return ''; if(mode=='alpha') return String.fromCharCode(64+v); return v; }
+function drawPuzzle(){ let d=document.getElementById('pz'); d.style.gridTemplateColumns='repeat('+size+',1fr)'; d.innerHTML=''; tiles.forEach((v,i)=>{ let b=document.createElement('button'); b.style.cssText='aspect-ratio:1;font-size:'+(size==5?16:22)+'px;font-weight:bold;background:'+(v===''?'#111':'#2563eb')+';color:white;border-radius:8px'; b.innerText=label(v); b.onclick=()=>{ if(ended) return; let e=tiles.indexOf(''); if([e-1,e+1,e-size,e+size].includes(i) && !(i%size==0 && e==i-1) && !(i%size==size-1 && e==i+1)){ [tiles[e],tiles[i]]=[tiles[i],tiles[e]]; moves++; document.getElementById('pm').textContent=moves; drawPuzzle(); if(tiles.join(',')==solvedArr().join(',')){ ended=true; document.getElementById('ps').innerText='🎉 Level '+level+' Solved in '+moves+' moves!'; let score=Math.max(100-moves,10); saveGameResult('puzzle', true, score); showEndBanner(true,'Puzzle Solved! Level '+level,score); } } }; d.appendChild(b); }); }
+shufflePuzzle();
+</script>{% endblock %}
