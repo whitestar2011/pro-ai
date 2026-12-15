@@ -1,53 +1,69 @@
-{% extends "layout.html" %}
-{% block content %}
-<style>.opt{display:block;width:100%;text-align:left;background:#1a1a1a;color:white;border:1px solid #333;padding:16px;border-radius:12px;margin:8px 0;font-size:16px;cursor:pointer}.opt.correct{background:#22c55e}.opt.wrong{background:#ef4444}</style>
-<div style="display:flex;align-items:center;gap:10px">
-  <a href="/games" style="color:#4ade80;font-size:18px">← Games</a>
-  <h1 style="margin:0">❓ Trivia Quiz</h1>
-</div>
-<p style="text-align:center;color:#aaa">General Knowledge — No Nigeria questions, for everyone</p>
-<div style="text-align:center;font-size:18px;margin:10px 0">Score: <b id="score">0</b> / <span id="total">0</span> &nbsp;|&nbsp; Question <b id="qnum">1</b> / 10</div>
+{% extends "layout.html" %}{% block content %}
+<style>.opt{display:block;width:100%;text-align:left;background:#1a1a1a;color:white;border:1px solid #333;padding:16px;border-radius:12px;margin:8px 0;font-size:16px;cursor:pointer}.opt.correct{background:#22c55e}.opt.wrong{background:#ef4444}.cat{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}</style>
+<div style="display:flex;align-items:center;gap:10px"><a href="/games" style="color:#4ade80;font-size:18px">← Games</a><h1 style="margin:0">❓ Trivia Quiz</h1></div>
+<p style="text-align:center;color:#aaa">Random: Knowledge + Common Sense + Riddles + Jokes — Every game is different!</p>
+<div style="text-align:center;font-size:18px;margin:10px 0">Score: <b id="score">0</b> / 10 &nbsp;|&nbsp; Question <b id="qnum">1</b> / 10 &nbsp;|&nbsp; <span id="catBadge"></span></div>
 <div style="background:#1a1a1a;padding:18px;border-radius:12px;font-size:18px;font-weight:bold" id="question">Loading...</div>
 <div id="options"></div>
 <button id="nextBtn" style="width:100%;padding:16px;background:#22c55e;color:white;border:none;border-radius:12px;font-weight:bold;display:none;margin-top:10px">Next Question →</button>
 <div id="result" style="text-align:center;font-size:20px;font-weight:bold;margin:14px 0"></div>
-<button onclick="location.reload()" style="width:100%;padding:14px;background:#333;color:white;border:none;border-radius:12px">Play Again</button>
+<button onclick="location.reload()" style="width:100%;padding:14px;background:#333;color:white;border:none;border-radius:12px">🔀 New Random Quiz</button>
 <script>
-const Q=[
- {q:"What is the capital of France?", o:["London","Paris","Berlin","Madrid"], a:1},
- {q:"How many days are in a week?", o:["5","6","7","8"], a:2},
- {q:"What is 5 + 7?", o:["10","11","12","13"], a:2},
- {q:"Which planet is known as the Red Planet?", o:["Venus","Jupiter","Mars","Saturn"], a:2},
- {q:"What is the largest ocean on Earth?", o:["Atlantic","Indian","Arctic","Pacific"], a:3},
- {q:"Which animal is known as man's best friend?", o:["Cat","Dog","Horse","Parrot"], a:1},
- {q:"How many colors are in a rainbow?", o:["5","6","7","8"], a:2},
- {q:"What is the chemical symbol for water?", o:["O2","CO2","H2O","NaCl"], a:2},
- {q:"Who wrote Romeo and Juliet?", o:["Charles Dickens","William Shakespeare","Jane Austen","Mark Twain"], a:1},
- {q:"What is the fastest land animal?", o:["Lion","Horse","Cheetah","Tiger"], a:2},
+const POOL=[
+ // KNOWLEDGE
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"What is the capital of France?", o:["London","Paris","Berlin","Madrid"], a:1},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"How many days are in a week?", o:["5","6","7","8"], a:2},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"What is 5 + 7?", o:["10","11","12","13"], a:2},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"Which planet is the Red Planet?", o:["Venus","Jupiter","Mars","Saturn"], a:2},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"What is the largest ocean?", o:["Atlantic","Indian","Arctic","Pacific"], a:3},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"What is the chemical symbol for water?", o:["O2","CO2","H2O","NaCl"], a:2},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"Who wrote Romeo and Juliet?", o:["Charles Dickens","William Shakespeare","Jane Austen","Mark Twain"], a:1},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"What is the fastest land animal?", o:["Lion","Horse","Cheetah","Tiger"], a:2},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"How many colors in a rainbow?", o:["5","6","7","8"], a:2},
+ {cat:"🧠 Knowledge", color:"#3b82f6", q:"Which animal is man's best friend?", o:["Cat","Dog","Horse","Parrot"], a:1},
+ // COMMON SENSE
+ {cat:"💡 Common Sense", color:"#22c55e", q:"If you have 3 apples and eat 1, how many left?", o:["1","2","3","0"], a:1},
+ {cat:"💡 Common Sense", color:"#22c55e", q:"What do you use to see in the dark?", o:["Sunglasses","Torch / Flashlight","Umbrella","Mirror"], a:1},
+ {cat:"💡 Common Sense", color:"#22c55e", q:"If today is Monday, what is tomorrow?", o:["Sunday","Tuesday","Wednesday","Friday"], a:1},
+ {cat:"💡 Common Sense", color:"#22c55e", q:"You need water when you are...", o:["Hungry","Thirsty","Sleepy","Cold"], a:1},
+ {cat:"💡 Common Sense", color:"#22c55e", q:"What do you wear on your feet?", o:["Hat","Gloves","Shoes","Scarf"], a:2},
+ {cat:"💡 Common Sense", color:"#22c55e", q:"If a train leaves at 2pm and takes 2 hours, when does it arrive?", o:["3pm","4pm","5pm","6pm"], a:1},
+ {cat:"💡 Common Sense", color:"#22c55e", q:"Which is heavier: 1kg of stone or 1kg of feather?", o:["Stone","Feather","Same","Neither"], a:2},
+ {cat:"💡 Common Sense", color:"#22c55e", q:"If you drop a glass on concrete, what happens?", o:["It floats","It breaks","It grows","It melts"], a:1},
+ // RIDDLES
+ {cat:"🧩 Riddle", color:"#a855f7", q:"I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?", o:["Echo","Shadow","Dream","Fire"], a:0},
+ {cat:"🧩 Riddle", color:"#a855f7", q:"What has keys but cannot open a lock?", o:["Door","Piano","Car","Map"], a:1},
+ {cat:"🧩 Riddle", color:"#a855f7", q:"The more of me you take, the more you leave behind. What am I?", o:["Footsteps","Time","Money","Photos"], a:0},
+ {cat:"🧩 Riddle", color:"#a855f7", q:"What has a face and two hands but no arms or legs?", o:["Clock","Mirror","Book","Chair"], a:0},
+ {cat:"🧩 Riddle", color:"#a855f7", q:"What gets wetter the more it dries?", o:["Sponge","Towel","Soap","Rain"], a:1},
+ {cat:"🧩 Riddle", color:"#a855f7", q:"I am always coming but never arrive. What am I?", o:["Yesterday","Tomorrow","Today","Night"], a:1},
+ {cat:"🧩 Riddle", color:"#a855f7", q:"What can you catch but never throw?", o:["Ball","Cold","Fish","Star"], a:1},
+ {cat:"🧩 Riddle", color:"#a855f7", q:"What has one eye but cannot see?", o:["Needle","Potato","Storm","Camera"], a:0},
+ // JOKES - Funny questions
+ {cat:"😂 Joke", color:"#f59e0b", q:"Why did the scarecrow win an award?", o:["He was tall","He was outstanding in his field","He was funny","He was strong"], a:1},
+ {cat:"😂 Joke", color:"#f59e0b", q:"Why don't skeletons fight each other?", o:["They are shy","They don't have the guts","They are friends","They are tired"], a:1},
+ {cat:"😂 Joke", color:"#f59e0b", q:"What do you call cheese that is not yours?", o:["Nacho cheese","Cheddar","Swiss","Mozzarella"], a:0},
+ {cat:"😂 Joke", color:"#f59e0b", q:"Why did the math book look sad?", o:["It was old","It had too many problems","It was torn","It was lost"], a:1},
+ {cat:"😂 Joke", color:"#f59e0b", q:"What do you call a fish without eyes?", o:["Blind fish","A fsh","A shark","A whale"], a:1},
+ {cat:"😂 Joke", color:"#f59e0b", q:"Why did the bicycle fall over?", o:["It was tired","It was two-tired","It was broken","It was old"], a:1},
+ {cat:"😂 Joke", color:"#f59e0b", q:"What did one wall say to the other wall?", o:["Hello","I will meet you at the corner","Goodbye","Be quiet"], a:1},
+ {cat:"😂 Joke", color:"#f59e0b", q:"Why did the cookie go to the doctor?", o:["It was sick","It felt crumby","It was cold","It was hungry"], a:1},
 ];
-let idx=0, score=0;
+// Pick 10 random, shuffled
+let Q=[...POOL].sort(()=>Math.random()-.5).slice(0,10);
+let idx=0, score=0, answered=false;
 function render(){
-  document.getElementById('qnum').textContent=idx+1;
-  document.getElementById('total').textContent=Q.length;
-  document.getElementById('score').textContent=score;
-  document.getElementById('result').textContent='';
-  document.getElementById('nextBtn').style.display='none';
-  let cur=Q[idx];
-  document.getElementById('question').textContent=cur.q;
+  document.getElementById('qnum').textContent=idx+1; document.getElementById('score').textContent=score;
+  document.getElementById('result').textContent=''; document.getElementById('nextBtn').style.display='none'; answered=false;
+  let cur=Q[idx]; document.getElementById('question').textContent=cur.q;
+  document.getElementById('catBadge').innerHTML='<span class="cat" style="background:'+cur.color+'">'+cur.cat+'</span>';
   let box=document.getElementById('options'); box.innerHTML='';
-  cur.o.forEach((opt,i)=>{
-    let b=document.createElement('button'); b.className='opt'; b.textContent=opt;
-    b.onclick=()=>{
-      document.querySelectorAll('.opt').forEach(x=>x.disabled=true);
-      if(i===cur.a){ b.classList.add('correct'); score++; document.getElementById('score').textContent=score; }
-      else { b.classList.add('wrong'); document.querySelectorAll('.opt')[cur.a].classList.add('correct'); }
-      if(idx===Q.length-1){ document.getElementById('result').textContent='Finished! Your score: '+score+' / '+Q.length; }
+  cur.o.forEach((opt,i)=>{ let b=document.createElement('button'); b.className='opt'; b.textContent=opt;
+    b.onclick=()=>{ if(answered) return; answered=true; document.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+      if(i===cur.a){ b.classList.add('correct'); score++; document.getElementById('score').textContent=score; } else { b.classList.add('wrong'); document.querySelectorAll('.opt')[cur.a].classList.add('correct'); }
+      if(idx===Q.length-1){ document.getElementById('result').textContent='Finished! Your score: '+score+' / 10'; let won=score>=5; saveGameResult('trivia', won, score); showEndBanner(won,'Trivia finished',score); }
       else document.getElementById('nextBtn').style.display='block';
-    };
-    box.appendChild(b);
-  });
+    }; box.appendChild(b); });
 }
-document.getElementById('nextBtn').onclick=()=>{ idx++; render(); };
-render();
-</script>
-{% endblock %}
+document.getElementById('nextBtn').onclick=()=>{ idx++; render(); }; render();
+</script>{% endblock %}
