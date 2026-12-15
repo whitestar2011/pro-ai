@@ -18,7 +18,6 @@
     <img src="/static/logo.png" style="width:42px;height:42px;border-radius:10px;object-fit:cover" onerror="this.style.display='none'">
     <b style="font-size:22px">Pro AI</b>
   </div>
-  <!-- KEBAB MENU - ONLY ON THIS DASHBOARD, NOWHERE ELSE -->
   <div class="kebab">
     <button class="kebab-btn" id="kebabBtn">⋮</button>
     <div class="kebab-menu" id="kebabMenu">
@@ -30,16 +29,15 @@
       <a href="/dashboard">Dashboard</a>
       <a href="/profile">Profile</a>
       <a href="/settings">Settings</a>
+      <a href="/login_password">🛡️ Admin</a>
       <a href="/logout">Logout</a>
     </div>
   </div>
 </div>
 
-<!-- USER NAME - NOT Victor, uses name from registration or new name from Profile -->
 <h2 style="text-align:center;font-weight:normal;color:#ccc;margin:16px 0 4px">Hello {{ user }}!</h2>
 <p style="text-align:center;color:#aaa;margin:0">Your Personal Assistant and Games Hub</p>
 
-<!-- QUICK STATS - Wins / Losses on Home -->
 <div style="display:flex;gap:10px;margin:14px 0">
   <div style="flex:1;background:#1a1a1a;padding:12px;border-radius:12px;text-align:center"><div style="font-size:22px">🏆</div><b id="homeWins">0</b><br><small style="color:#aaa">WINS</small></div>
   <div style="flex:1;background:#1a1a1a;padding:12px;border-radius:12px;text-align:center"><div style="font-size:22px">❌</div><b id="homeLosses">0</b><br><small style="color:#aaa">LOSSES</small></div>
@@ -47,7 +45,7 @@
 </div>
 
 <a class="btn btn-green" href="/chat">Chat with Pro AI</a>
-<a class="btn btn-blue" href="/games">Play 16 Games</a>
+<a class="btn btn-blue" href="/games">Play {{ games|length }} Games</a>
 <a class="btn btn-purple" href="/stats">View Statistics</a>
 <a class="btn btn-orange" href="/features">Features</a>
 
@@ -60,7 +58,7 @@
     <span>›</span>
   </a>
   {% endfor %}
-  <a href="/games" style="display:block;text-align:center;padding:12px 0 4px">View All Games →</a>
+  <a href="/games" style="display:block;text-align:center;padding:12px 0 4px">View All {{ games|length }} Games →</a>
 </div>
 
 <script>
@@ -76,7 +74,6 @@ document.addEventListener('click', (e)=>{
     kebabOpen=false; kebabMenu.style.display='none';
   }
 });
-// WIN / LOSE badges on Home - same system as Games page
 let results = JSON.parse(localStorage.getItem('gameResults')||'{}');
 let ludoRanks = JSON.parse(localStorage.getItem('ludoRanks')||'[]');
 let totalW=0, totalL=0;
