@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pro AI</title>
 <link rel="manifest" href="/static/manifest.json">
@@ -14,21 +15,37 @@
 body{background:#0f0f0f;color:white;font-family:Arial;margin:0;padding:10px}
 a{color:#4ade80;text-decoration:none}
 button{background:#22c55e;color:white;border:none;border-radius:10px;padding:12px 16px;cursor:pointer;font-size:16px}
-input{padding:12px;border-radius:10px;border:1px solid #333;background:#222;color:white;flex:1}
+/* FIXED: input flex only inside chat bar, not everywhere */
+input{padding:12px;border-radius:10px;border:1px solid #333;background:#222;color:white;width:100%;box-sizing:border-box}
+.chat-input-bar input, form.chat-form input, .input-bar input{flex:1;width:auto}
 .chat-input-bar, form.chat-form, .input-bar{position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;z-index:999 !important;background:#111 !important;padding:10px !important;display:flex !important;gap:8px !important}
 .chat-messages, .messages, .chat-box{padding-bottom:110px !important}
+#offlineBar{display:none;position:fixed;top:0;left:0;right:0;background:#f59e0b;color:#111;text-align:center;padding:8px;font-size:13px;font-weight:bold;z-index:9999}
+/* FIXED: Push content down when offline bar shows, so it doesn't cover title */
+body.offline{padding-top:42px}
 </style>
 </head>
 <body>
+<div id="offlineBar">⚠️ Offline Mode - Playing from saved cache, no internet needed</div>
 <div style="max-width:600px;margin:0 auto;padding:10px">
 {% block content %}{% endblock %}
 </div>
 <script>
+// OFFLINE - Register Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/static/sw.js').then(()=>console.log('PWA Ready')).catch(()=>{});
+    navigator.serviceWorker.register('/static/sw.js').then(()=>console.log('Pro AI Offline Ready')).catch(()=>{});
   });
 }
+// Show offline bar
+function updateOffline(){
+  let offline = !navigator.onLine;
+  document.getElementById('offlineBar').style.display = offline ? 'block' : 'none';
+  document.body.classList.toggle('offline', offline);
+}
+window.addEventListener('online', updateOffline);
+window.addEventListener('offline', updateOffline);
+updateOffline();
 // GLOBAL WIN / LOSE - ALL GAMES USE THIS
 function saveGameResult(gameId, won, score){
   try{
@@ -36,25 +53,31 @@ function saveGameResult(gameId, won, score){
     let cur = all[gameId] || {wins:0, losses:0, last:'', best:0};
     if(won){ cur.wins++; cur.last='WIN'; } else { cur.losses++; cur.last='LOSE'; }
     if(score && score > cur.best) cur.best = score;
-    if(score) localStorage.setItem(gameId+'Best', Math.max(parseInt(localStorage.getItem(gameId+'Best')||'0'), score));
+    if(score) localStorage.setItem(gameId+'Best', Math.max(parseInt(localStorage.getItem(gameId+'Best')||'0')||0, score));
     all[gameId]=cur;
     localStorage.setItem('gameResults', JSON.stringify(all));
   }catch(e){}
 }
 function showEndBanner(won, title, score){
   let old = document.getElementById('endBanner'); if(old) old.remove();
+  let old2 = document.getElementById('ludoBanner'); if(old2) old2.remove();
   let d = document.createElement('div'); d.id='endBanner';
   d.style.cssText='position:fixed;left:12px;right:12px;top:50%;transform:translateY(-50%);background:'+(won?'#22c55e':'#ef4444')+';color:white;padding:20px;border-radius:16px;text-align:center;z-index:9999;box-shadow:0 10px 30px rgba(0,0,0,.5)';
   d.innerHTML='<div style="font-size:50px">'+(won?'🏆':'❌')+'</div><h2 style="margin:6px 0">'+(won?'YOU WIN!':'YOU LOSE')+'</h2><p style="margin:0">'+title+'</p>'+(score!==undefined?'<p style="font-size:22px;font-weight:bold;margin:8px 0">Score: '+score+'</p>':'')+'<button onclick="document.getElementById(\'endBanner\').remove()" style="background:white;color:#111;border:none;padding:12px 20px;border-radius:10px;font-weight:bold;margin-top:10px">Continue</button> <button onclick="location.reload()" style="background:#111;color:white;border:none;padding:12px 20px;border-radius:10px;font-weight:bold;margin-top:10px">Play Again</button>';
   document.body.appendChild(d);
 }
 function saveLudoRank(winner, rank){
-  let ranks = JSON.parse(localStorage.getItem('ludoRanks')||'[]');
-  ranks.push({player: winner, rank: rank, date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})});
-  localStorage.setItem('ludoRanks', JSON.stringify(ranks));
-  let d=document.createElement('div');
-  d.style.cssText='position:fixed;left:12px;right:12px;top:40%;background:#eab308;color:#111;padding:20px;border-radius:16px;text-align:center;z-index:9999';
-  d.innerHTML='<div style="font-size:50px">🏆</div><h2>'+winner+' Finished '+rank+'!</h2><p>Rank: '+rank+'</p><button onclick="location.reload()" style="background:#111;color:white;border:none;padding:12px 20px;border-radius:10px;font-weight:bold">Play Again</button>';
+  try{
+    let ranks = JSON.parse(localStorage.getItem('ludoRanks')||'[]');
+    ranks.push({player: winner, rank: rank, date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})});
+    localStorage.setItem('ludoRanks', JSON.stringify(ranks));
+  }catch(e){}
+  // FIXED: Remove old banners so they don't stack, add Continue button
+  let old = document.getElementById('ludoBanner'); if(old) old.remove();
+  let old2 = document.getElementById('endBanner'); if(old2) old2.remove();
+  let d=document.createElement('div'); d.id='ludoBanner';
+  d.style.cssText='position:fixed;left:12px;right:12px;top:40%;background:#eab308;color:#111;padding:20px;border-radius:16px;text-align:center;z-index:9999;box-shadow:0 10px 30px rgba(0,0,0,.5)';
+  d.innerHTML='<div style="font-size:50px">🏆</div><h2>'+winner+' Finished '+rank+'!</h2><p>Rank: '+rank+'</p><button onclick="document.getElementById(\'ludoBanner\').remove()" style="background:white;color:#111;border:none;padding:12px 20px;border-radius:10px;font-weight:bold">Continue</button> <button onclick="location.reload()" style="background:#111;color:white;border:none;padding:12px 20px;border-radius:10px;font-weight:bold">Play Again</button>';
   document.body.appendChild(d);
 }
 </script>
