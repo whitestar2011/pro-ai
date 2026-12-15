@@ -2,68 +2,156 @@
 {% block content %}
 <style>
 .top{display:flex;align-items:center;justify-content:space-between}
-.board{width:100%;max-width:360px;aspect-ratio:1;margin:12px auto;background:#fff;border:4px solid #7c2d12;border-radius:12px;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);overflow:hidden}
-.cell{border:1px solid #ddd;box-sizing:border-box}
-.base-red{background:#ef4444}.base-green{background:#22c55e}.base-yellow{background:#eab308}.base-blue{background:#3b82f6}.center{background:#a855f7}
-.token{width:80%;height:80%;border-radius:50%;margin:10% auto;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;font-size:12px;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,.4)}
-.dice{width:60px;height:60px;background:#fff;color:#111;border-radius:12px;font-size:32px;display:flex;align-items:center;justify-content:center;margin:10px auto;box-shadow:0 4px 10px rgba(0,0,0,.4)}
-.player-box{background:#111;padding:12px;border-radius:12px;margin:8px 0;display:flex;align-items:center;gap:10px;justify-content:center}
+.board{width:100%;max-width:380px;aspect-ratio:1;margin:10px auto;background:#fff;border:4px solid #7c2d12;border-radius:10px;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);overflow:hidden}
+.cell{border:1px solid #e5e7eb;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center}
+.token{width:82%;height:82%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:900;font-size:11px;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,.5);cursor:pointer;z-index:2}
+.token.movable{outline:3px solid #facc15;animation:pulse .8s infinite}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+.dice{width:72px;height:72px;background:#fff;color:#111;border-radius:14px;font-size:38px;display:flex;align-items:center;justify-content:center;margin:8px auto;box-shadow:0 6px 14px rgba(0,0,0,.4);transition:transform .1s}
+.dice.rolling{animation:shake .1s infinite}
+@keyframes shake{0%{transform:rotate(-12deg) translate(2px,2px)}50%{transform:rotate(12deg) translate(-2px,-2px)}100%{transform:rotate(-12deg) translate(2px,-2px)}}
+.mode-btn{padding:10px 14px;border-radius:10px;border:none;font-weight:bold;cursor:pointer}
+.mode-btn.active{background:#22c55e;color:white}
+.mode-btn.inactive{background:#333;color:white}
 </style>
 <div class="top">
   <a href="/games" style="color:#4ade80;font-size:18px">← Games</a>
   <h1 style="margin:0">🎲 Ludo King</h1>
   <button onclick="location.reload()" style="background:#333;color:white;border:none;padding:8px 12px;border-radius:8px">Restart</button>
 </div>
-<p style="text-align:center" id="turnText">Red's turn. Tap ROLL!</p>
+
+<div style="display:flex;gap:8px;justify-content:center;margin:10px 0">
+  <button id="modeCpu" class="mode-btn active" onclick="setMode('cpu')">🤖 You vs Computer</button>
+  <button id="modeLocal" class="mode-btn inactive" onclick="setMode('local')">👥 Local 2 Players</button>
+</div>
+
+<p style="text-align:center" id="turnText">Red's turn - Tap ROLL!</p>
 <div class="dice" id="dice">⚀</div>
 <button id="rollBtn" style="display:block;margin:0 auto;padding:14px 28px;background:#22c55e;color:white;border:none;border-radius:12px;font-size:18px;font-weight:bold">🎲 ROLL DICE</button>
-<div class="board" id="board"></div>
-<div class="player-box"><span style="width:16px;height:16px;background:#ef4444;border-radius:50%;display:inline-block"></span> Red: <b id="redPos">Base</b> &nbsp;|&nbsp; <span style="width:16px;height:16px;background:#3b82f6;border-radius:50%;display:inline-block"></span> Blue: <b id="bluePos">Base</b></div>
-<p style="text-align:center;color:#aaa;font-size:13px">Tap ROLL. You need 6 to leave base. First to finish wins. This is a simplified Ludo for 2 players.</p>
-<script>
-let board=document.getElementById('board');
-for(let i=0;i<225;i++){ let d=document.createElement('div'); d.className='cell'; board.appendChild(d); }
-// Color bases corners
-function paintBase(r0,c0,color){
-  for(let r=r0;r<r0+6;r++) for(let c=c0;c<c0+6;c++){
-    let idx=r*15+c;
-    if(r>=r0+1 && r<r0+5 && c>=c0+1 && c<c0+5) board.children[idx].style.background=color;
-    else board.children[idx].style.background='white';
-  }
-  // Inner white circles area
-  board.children[(r0+2)*15+(c0+2)].style.background='white';
-  board.children[(r0+2)*15+(c0+3)].style.background='white';
-  board.children[(r0+3)*15+(c0+2)].style.background='white';
-  board.children[(r0+3)*15+(c0+3)].style.background='white';
-}
-paintBase(0,0,'#ef4444'); paintBase(0,9,'#22c55e'); paintBase(9,0,'#eab308'); paintBase(9,9,'#3b82f6');
-// Center
-for(let r=6;r<9;r++) for(let c=6;c<9;c++) board.children[r*15+c].style.background='#a855f7';
-// Path - red column, green row, etc. (visual path)
-for(let r=0;r<6;r++) board.children[r*15+6].style.background='#fca5a5';
-for(let c=9;c<15;c++) board.children[6*15+c].style.background='#86efac';
+<p style="text-align:center;font-size:13px;color:#aaa" id="diceMsg">Real dice - Tumbles, shakes, crypto-random. Roll 6 to leave base.</p>
+<p style="text-align:center;font-size:12px;color:#888">Last rolls: <span id="rollHistory">-</span></p>
 
-let red=-1, blue=-1, turn='red';
+<div class="board" id="board"></div>
+
+<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+  <div style="background:#1a1a1a;padding:10px 14px;border-radius:10px">🔴 Red: <b id="redHome">0</b>/4 Home</div>
+  <div style="background:#1a1a1a;padding:10px 14px;border-radius:10px">🔵 Blue: <b id="blueHome">0</b>/4 Home</div>
+</div>
+<p id="msg" style="text-align:center;font-weight:bold"></p>
+<p style="text-align:center;color:#aaa;font-size:12px">Real rules: 4 tokens each • 6 to leave base • 6 = roll again • Land on enemy = capture • All 4 home = WIN</p>
+
+<script>
+let PATH = [
+  [6,0],[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+  [0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+  [7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+  [14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0]
+];
+let START = {red:0, blue:26};
+let HOME_STRETCH = {red:[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]], blue:[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]};
+let BASE_CELLS = {red:[[1,1],[1,4],[4,1],[4,4]], blue:[[10,10],[10,13],[13,10],[13,13]]};
+let COLORS = {red:'#ef4444', blue:'#3b82f6'};
+let mode='cpu';
+let tokens={red:[-1,-1,-1,-1], blue:[-1,-1,-1,-1]};
+let turn='red', dice=0, rolled=false, ended=false, rolling=false, rollHistory=[];
 let diceFaces=['⚀','⚁','⚂','⚃','⚄','⚅'];
-function update(){
-  document.getElementById('redPos').textContent= red<0?'Base': 'Step '+red;
-  document.getElementById('bluePos').textContent= blue<0?'Base': 'Step '+blue;
-  document.getElementById('turnText').textContent= turn==='red' ? "Red's turn. Tap ROLL!" : "Blue's turn. Tap ROLL!";
+
+// ===== REAL DICE - Crypto random + tumble + sound + lock =====
+function realDiceRoll(){
+  // TRUE RANDOM - crypto.getRandomValues, same as phone uses for passwords
+  // NOT Math.random() - this cannot be predicted
+  let arr = new Uint32Array(1);
+  window.crypto.getRandomValues(arr);
+  return (arr[0] % 6) + 1;
 }
-document.getElementById('rollBtn').onclick=()=>{
-  let roll=Math.floor(Math.random()*6)+1;
-  document.getElementById('dice').textContent=diceFaces[roll-1];
-  if(turn==='red'){
-    if(red<0 && roll===6) red=0; else if(red>=0) red+=roll;
-    if(red>=40){ alert('Red Wins! 🎉'); location.reload(); return; }
-    turn='blue';
-  } else {
-    if(blue<0 && roll===6) blue=0; else if(blue>=0) blue+=roll;
-    if(blue>=40){ alert('Blue Wins! 🎉'); location.reload(); return; }
-    turn='red';
+function diceSound(){
+  try{
+    let ctx = new (window.AudioContext||window.webkitAudioContext)();
+    let osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = 200 + Math.random()*300;
+    osc.type='square';
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+0.12);
+    osc.start(); osc.stop(ctx.currentTime+0.12);
+  }catch(e){}
+}
+function rollDiceAnimated(callback){
+  if(rolling) return;
+  rolling = true;
+  let btn = document.getElementById('rollBtn');
+  btn.disabled = true; btn.style.opacity = '.5'; btn.textContent = '🎲 Rolling...';
+  let diceEl = document.getElementById('dice');
+  diceEl.classList.add('rolling');
+  // Tumble: show random faces fast for 900ms, like a real dice shaking in hand
+  let tumble = setInterval(()=>{
+    let fake = realDiceRoll();
+    diceEl.textContent = diceFaces[fake-1];
+    diceSound();
+  }, 90);
+  setTimeout(()=>{
+    clearInterval(tumble);
+    diceEl.classList.remove('rolling');
+    let final = realDiceRoll();
+    diceEl.textContent = diceFaces[final-1];
+    diceSound();
+    // Save history
+    rollHistory.push(final);
+    if(rollHistory.length>10) rollHistory.shift();
+    document.getElementById('rollHistory').textContent = rollHistory.join(' - ');
+    rolling = false;
+    btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '🎲 ROLL DICE';
+    callback(final);
+  }, 900);
+}
+
+function setMode(m){
+  mode=m;
+  document.getElementById('modeCpu').className='mode-btn '+(m==='cpu'?'active':'inactive');
+  document.getElementById('modeLocal').className='mode-btn '+(m==='local'?'active':'inactive');
+  tokens={red:[-1,-1,-1,-1], blue:[-1,-1,-1,-1]};
+  turn='red'; rolled=false; ended=false; rollHistory=[];
+  document.getElementById('rollHistory').textContent='-';
+  document.getElementById('msg').textContent='';
+  drawBoard();
+}
+function posToCell(player, step){
+  if(step<0) return null;
+  if(step<52){ let idx=(START[player]+step)%52; return PATH[idx]; }
+  if(step<58) return HOME_STRETCH[player][step-52];
+  return [7,7];
+}
+function isSafeCell(r,c){
+  let safe=[[6,0],[0,8],[8,14],[14,6]];
+  return safe.some(s=>s[0]===r && s[1]===c);
+}
+function drawBoard(){
+  let board=document.getElementById('board'); board.innerHTML='';
+  for(let r=0;r<15;r++) for(let c=0;c<15;c++){
+    let d=document.createElement('div'); d.className='cell';
+    if(r<6 && c<6) d.style.background='#fee2e2';
+    else if(r<6 && c>8) d.style.background='#dcfce7';
+    else if(r>8 && c<6) d.style.background='#fef9c3';
+    else if(r>8 && c>8) d.style.background='#dbeafe';
+    else if(r>=6 && r<=8 && c>=6 && c<=8) d.style.background='#a855f7';
+    else d.style.background='white';
+    if(HOME_STRETCH.red.some(s=>s[0]===r && s[1]===c)) d.style.background='#fca5a5';
+    if(HOME_STRETCH.blue.some(s=>s[0]===r && s[1]===c)) d.style.background='#93c5fd';
+    if(r===6 && c===0) d.style.background='#ef4444';
+    if(r===8 && c===14) d.style.background='#3b82f6';
+    board.appendChild(d);
   }
-  update();
-};
-update();
-</script>
-{% endblock %}
+  ['red','blue'].forEach(player=>{
+    tokens[player].forEach((step,i)=>{
+      if(step<0){
+        let [r,c]=BASE_CELLS[player][i];
+        let cell=board.children[r*15+c];
+        let t=document.createElement('div'); t.className='token'; t.style.background=COLORS[player]; t.textContent=(player==='red'?'R':'B')+(i+1);
+        if(canMove(player,i)) t.classList.add('movable');
+        t.onclick=()=>moveToken(player,i); cell.appendChild(t);
+      } else if(step<58){
+        let [r,c]=posToCell(player,step);
+        let cell=board.children[r*15+c];
+        let t=document.createElement('div'); t.className='token'; t.style.background=COLORS[player]; t.textContent=(player==='red'?'R':'B')+(i+1);
+        if(canMove(player,i)) t.classList.add('movable');
+        t.onclick=()=>
