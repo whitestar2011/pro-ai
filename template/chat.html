@@ -11,6 +11,10 @@ body{padding-bottom:0 !important}
 .msg.me{background:#dcf8c6;margin-left:auto;color:#111}.msg.ai{background:#fff;color:#111}
 .msg.selected{outline:3px solid #2563eb;background:#dbeafe !important}
 .msg .time{font-size:11px;color:#667;display:block;text-align:right;margin-top:4px}
+.spk{width:26px;height:26px;border:none;background:none;cursor:pointer;padding:2px;vertical-align:middle;margin-left:6px;flex-shrink:0}
+.spk svg{width:22px;height:22px;stroke:#9ca3af;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spk.speaking svg{stroke:#2563eb;fill:#dbeafe}
+.spk.speaking{animation:pulseMic 1s infinite}
 .msg img{width:100%;border-radius:10px;display:block;margin-bottom:6px}
 #chatBox{padding-bottom:90px}
 .chat-form{position:fixed !important;bottom:0;left:0;right:0;background:#111;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;z-index:999;align-items:center}
@@ -53,7 +57,7 @@ body{padding-bottom:0 !important}
 <div id="wakeBanner" style="display:none;background:#fef3c7;color:#92400e;padding:8px 12px;border-radius:10px;font-size:13px;text-align:center;margin:10px 0">Listening for "Professor"... Say "Professor, what is the time?"</div>
 <div id="chatBox">
   {% for m in messages %}
-  <div class="msg {{ 'me' if m.role=='user' else 'ai' }}"><span class="txt">{{ m.text }}</span><span class="time">{{ m.time }} {% if m.role=='user' %}<span style="color:#53bdeb">✓✓</span>{% endif %}</span></div>
+  <div class="msg {{ 'me' if m.role=='user' else 'ai' }}"><span class="txt">{{ m.text }}</span><span class="time">{{ m.time }} {% if m.role=='user' %}<span style="color:#53bdeb">✓✓</span>{% endif %}{% if m.role!='user' %}<button class="spk" onclick="toggleSpeak(this, this.closest('.msg').querySelector('.txt').textContent)"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>{% endif %}</span></div>
   {% endfor %}
 </div>
 
@@ -144,6 +148,12 @@ function addMsg(text, who){
   let d=document.createElement('div'); d.className='msg '+who; d.id=id; d.dataset.text=text;
   d.innerHTML='<span class="txt"></span><span class="time">'+timeStr()+(who==='me'?' <span style="color:#53bdeb">✓✓</span>':'')+'</span>';
   d.querySelector('.txt').textContent=text;
+  if(who==='ai'){
+    let btn=document.createElement('button'); btn.className='spk';
+    btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+    btn.onclick=()=>toggleSpeak(btn, text);
+    d.querySelector('.time').appendChild(btn);
+  }
   d.addEventListener('click', ()=>{ if(selected.size>0) toggleSelect(d); });
   chatBox.appendChild(d); window.scrollTo(0,document.body.scrollHeight); return d;
 }
@@ -165,6 +175,23 @@ document.getElementById('editBtn').onclick=()=>{
 };
 // FIXED: Only add Hello if no server history
 if(chatBox.querySelectorAll('.msg').length===0){ addMsg("Hello. I am Pro AI. How can I help you?",'ai'); }
+let currentSpkBtn = null;
+function stopSpeakBtn(){
+  if('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if(currentSpkBtn){ currentSpkBtn.classList.remove('speaking'); currentSpkBtn = null; }
+}
+function toggleSpeak(btn, text){
+  if(!('speechSynthesis' in window)) return;
+  if(btn === currentSpkBtn){ stopSpeakBtn(); return; }
+  stopSpeakBtn();
+  btn.classList.add('speaking');
+  currentSpkBtn = btn;
+  let u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US';
+  u.onend = ()=>{ btn.classList.remove('speaking'); currentSpkBtn = null; };
+  u.onerror = ()=>{ btn.classList.remove('speaking'); currentSpkBtn = null; };
+  window.speechSynthesis.speak(u);
+}
 function speak(text){
   if('speechSynthesis' in window){
     window.speechSynthesis.cancel();
