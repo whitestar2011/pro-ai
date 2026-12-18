@@ -6,9 +6,11 @@
   "scope": "/",
   "start_url": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay"],
   "background_color": "#0f0f0f",
   "theme_color": "#075e54",
   "orientation": "any",
+  "categories": ["productivity", "entertainment", "education"],
   "icons": [
     {
       "src": "/static/icon-192.png",
@@ -23,4 +25,4 @@
       "purpose": "any maskable"
     }
   ]
-}
+    }
